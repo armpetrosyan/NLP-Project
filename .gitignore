@@ -1,0 +1,27 @@
+# Python environments and local caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+
+# Reproducible datasets, runs and model files
+/data/puzzles/
+/runs/
+/checkpoints/
+wandb/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.gguf
+pytorch_model*.bin
+adapter_model*.bin
