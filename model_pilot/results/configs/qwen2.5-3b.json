@@ -1,0 +1,20 @@
+{
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "pilot_sha256": "6fb1789da0c3587161ac6bbe744f76aa143eb3031d91024ef89368c781b9527e",
+  "checker": "512dbd6",
+  "seed": 42,
+  "attempts": 8,
+  "batch_size": 2,
+  "greedy_batch_size": 16,
+  "max_new_tokens": 512,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": 0,
+  "repetition_penalty": 1.0,
+  "dtype": "float16",
+  "chat_options": {},
+  "torch": "2.14.1+cu130",
+  "transformers": "4.57.6",
+  "gpu": "Tesla T4"
+}
