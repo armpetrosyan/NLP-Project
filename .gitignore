@@ -25,3 +25,6 @@ wandb/
 *.gguf
 pytorch_model*.bin
 adapter_model*.bin
+
+# Cached model calls (hash of request -> response)
+/cache/
