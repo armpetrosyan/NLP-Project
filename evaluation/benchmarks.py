@@ -3,7 +3,7 @@
 These check whether GRPO training on Countdown helps other math problems or hurts instruction
 following. Every model (starting model and E1-E5 checkpoints) uses exactly the settings in BENCHMARKS.
 
-Run one model (Colab or Kaggle GPU; needs `pip install "lm_eval[vllm]==0.4.13"`):
+Run one model (Colab or Kaggle GPU; needs `pip install "lm_eval[vllm,ifeval]==0.4.13"`; the ifeval extra adds langdetect and nltk):
 
     python -m evaluation.benchmarks run --run-id base --model Qwen/Qwen2.5-1.5B-Instruct \
         --out results/benchmarks/base
