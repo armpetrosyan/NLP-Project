@@ -95,7 +95,6 @@ def run_benchmarks(args):
                 "lm_eval": lm_eval.__version__, **MODEL_SETTINGS}
     cache = str(Path(args.cache_dir) / f"lm-eval-{_cache_name(identity)}")
 
-    began = time.perf_counter()
     lm = VLLM(
         pretrained=args.model, revision=revision, lora_local_path=args.adapter, max_lora_rank=args.max_lora_rank,
         gpu_memory_utilization=args.gpu_memory_utilization, batch_size="auto", **MODEL_SETTINGS,
@@ -109,6 +108,14 @@ def run_benchmarks(args):
         "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "environment": {**_environment(), "lm_eval": lm_eval.__version__},
     }
+    # Keep tasks finished by earlier invocations for the same model, so benchmarks can run one at a time.
+    saved = out / "benchmarks.json"
+    if saved.exists():
+        previous = json.loads(saved.read_text(encoding="utf-8"))
+        same = ("run_id", "model", "model_revision", "adapter_sha256", "model_settings", "eval_settings")
+        if any(previous.get(key) != record[key] for key in same):
+            raise SystemExit(f"{saved} belongs to a different run or settings; choose another --out")
+        record["tasks"] = previous["tasks"]
 
     for name in names:
         spec = BENCHMARKS[name]
@@ -135,9 +142,10 @@ def run_benchmarks(args):
             "seconds": round(time.perf_counter() - task_began, 1),
         }
         print(f"{name}: {_headline_text(name, record['tasks'][name])}")
+        # Save after every task so a disconnected session keeps the finished ones.
+        record["wall_clock_seconds"] = round(sum(task["seconds"] for task in record["tasks"].values()), 1)
+        saved.write_text(json.dumps(record, indent=2, default=_json_default), encoding="utf-8")
 
-    record["wall_clock_seconds"] = round(time.perf_counter() - began, 1)
-    (out / "benchmarks.json").write_text(json.dumps(record, indent=2, default=_json_default), encoding="utf-8")
     print(f"Wrote {out / 'benchmarks.json'} and per-task samples to {out}")
 
 
