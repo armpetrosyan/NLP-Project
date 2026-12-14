@@ -11,6 +11,13 @@ A trained LoRA checkpoint (record the run's reward, order and seed):
         --model Qwen/Qwen2.5-1.5B-Instruct --adapter checkpoints/binary-random-s7/final \
         --reward binary --order random --seed 7 --out runs/binary-random-s7/heldout_replies.jsonl
 
+Pilot signal check: 8 sampled replies per puzzle at the training temperature, like one GRPO group,
+scored with `python -m evaluation groups` (the default --samples 1 is greedy, one reply per puzzle):
+
+    python -m evaluation.generate --split pilot --run-id base-k8 \
+        --model Qwen/Qwen2.5-1.5B-Instruct --samples 8 --temperature 1.0 \
+        --out runs/base/pilot_samples.jsonl
+
 Every model call is cached on disk under --cache-dir, keyed by a hash of the model, its revision, the
 adapter's files, the backend, the generation settings and the chat messages. A rerun, or a resumed
 run after a disconnected session, only generates replies that are not cached yet. Decoding is greedy
@@ -129,6 +136,9 @@ def _now():
 
 
 # --- GPU backends. Imported lazily so the rest of the module works without ML packages. ---
+#
+# A backend takes a list of chats and returns, for each chat, {"prompt_tokens": int, "samples": [...]},
+# where each sample is {"text", "completion_tokens", "finish_reason"}. Greedy decoding returns one sample.
 
 def resolve_revision(model, revision):
     if revision:
@@ -148,16 +158,24 @@ def vllm_backend(model, revision, adapter, settings):
         max_model_len=settings["max_model_len"], gpu_memory_utilization=settings["gpu_memory_utilization"],
         enable_lora=adapter is not None, max_lora_rank=settings["max_lora_rank"],
     )
-    params = SamplingParams(temperature=0.0, max_tokens=settings["max_new_tokens"], seed=settings["seed"])
+    if settings["decoding"] == "greedy":
+        params = SamplingParams(temperature=0.0, max_tokens=settings["max_new_tokens"], seed=settings["seed"])
+    else:
+        params = SamplingParams(
+            n=settings["samples"], temperature=settings["temperature"], top_p=settings["top_p"],
+            max_tokens=settings["max_new_tokens"], seed=settings["seed"],
+        )
     lora = LoRARequest("adapter", 1, str(adapter)) if adapter else None
 
     def run(conversations):
         outputs = llm.chat(conversations, params, lora_request=lora, use_tqdm=False)
         return [{
-            "text": out.outputs[0].text,
             "prompt_tokens": len(out.prompt_token_ids),
-            "completion_tokens": len(out.outputs[0].token_ids),
-            "finish_reason": out.outputs[0].finish_reason,
+            "samples": [{
+                "text": sample.text,
+                "completion_tokens": len(sample.token_ids),
+                "finish_reason": sample.finish_reason,
+            } for sample in out.outputs],
         } for out in outputs]
 
     return run
@@ -178,32 +196,64 @@ def hf_backend(model, revision, adapter, settings):
 
         network = PeftModel.from_pretrained(network, str(adapter))
     network.eval()
+    greedy = settings["decoding"] == "greedy"
+    per_prompt = 1 if greedy else settings["samples"]
+    sampling = {"do_sample": False} if greedy else {
+        "do_sample": True, "temperature": settings["temperature"], "top_p": settings["top_p"],
+        "num_return_sequences": per_prompt,
+    }
 
     def run(conversations):
         texts = [tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True) for c in conversations]
         inputs = tokenizer(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(device)
         with torch.no_grad():
             output = network.generate(
-                **inputs, do_sample=False, max_new_tokens=settings["max_new_tokens"],
+                **inputs, **sampling, max_new_tokens=settings["max_new_tokens"],
                 pad_token_id=tokenizer.pad_token_id or tokenizer.eos_token_id,
             )
         new_tokens = output[:, inputs["input_ids"].shape[1]:]
         results = []
-        for row, mask in zip(new_tokens, inputs["attention_mask"]):
-            ended = (row == tokenizer.eos_token_id) | (row == tokenizer.pad_token_id)
-            length = int(ended.nonzero()[0]) if ended.any() else len(row)
-            results.append({
-                "text": tokenizer.decode(row[:length], skip_special_tokens=True),
-                "prompt_tokens": int(mask.sum()),
-                "completion_tokens": length,
-                "finish_reason": "stop" if length < len(row) else "length",
-            })
+        for index, mask in enumerate(inputs["attention_mask"]):
+            samples = []
+            for row in new_tokens[index * per_prompt:(index + 1) * per_prompt]:
+                ended = (row == tokenizer.eos_token_id) | (row == tokenizer.pad_token_id)
+                length = int(ended.nonzero()[0]) if ended.any() else len(row)
+                samples.append({
+                    "text": tokenizer.decode(row[:length], skip_special_tokens=True),
+                    "completion_tokens": length,
+                    "finish_reason": "stop" if length < len(row) else "length",
+                })
+            results.append({"prompt_tokens": int(mask.sum()), "samples": samples})
         return results
 
     return run
 
 
 BACKENDS = {"vllm": vllm_backend, "hf": hf_backend}
+
+
+def flatten_greedy(output):
+    """Greedy cache entries keep the original one-reply layout, so earlier caches stay valid."""
+    (sample,) = output["samples"]
+    return {"prompt_tokens": output["prompt_tokens"], **sample}
+
+
+def sample_rows(puzzles, results, run):
+    """One row per sampled reply, with sample_index 0..k-1. Scored by `python -m evaluation groups`."""
+    rows = []
+    for puzzle_id in sorted(puzzles):
+        result = results[puzzle_id]
+        for index, sample in enumerate(result["samples"]):
+            rows.append({
+                **run,
+                "puzzle_id": puzzle_id,
+                "sample_index": index,
+                "reply": sample["text"],
+                "prompt_tokens": result["prompt_tokens"],
+                "completion_tokens": sample["completion_tokens"],
+                "finish_reason": sample["finish_reason"],
+            })
+    return rows
 
 
 def _environment():
@@ -235,6 +285,11 @@ def main(argv=None):
     parser.add_argument("--order", choices=("random", "curriculum"))
     parser.add_argument("--seed", type=int, help="Training seed of the run; omit for the starting model")
     parser.add_argument("--backend", choices=tuple(BACKENDS), default="vllm")
+    parser.add_argument("--samples", type=int, default=1,
+                        help="Replies per puzzle. 1 (default) is greedy; more samples at --temperature, "
+                             "like a GRPO group, for the pilot signal check")
+    parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature when --samples > 1")
+    parser.add_argument("--top-p", type=float, default=1.0, help="Nucleus sampling when --samples > 1")
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--max-model-len", type=int, default=2048)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.85)
@@ -249,6 +304,9 @@ def main(argv=None):
         parser.error("give --reward, --order and --seed together for a trained run, or none for the starting model")
     if (args.adapter is None) != (args.reward is None):
         parser.error("a trained run needs --adapter, and the starting model must not have one")
+    if args.samples < 1:
+        parser.error("--samples must be at least 1")
+    sampled = args.samples > 1
 
     puzzles_path = Path(args.puzzles or DEFAULT_DATA / f"{args.split}.jsonl")
     puzzles = load_puzzles(puzzles_path)
@@ -257,9 +315,11 @@ def main(argv=None):
 
     revision = resolve_revision(args.model, args.revision)
     settings = {
-        "backend": args.backend, "decoding": "greedy", "max_new_tokens": args.max_new_tokens,
+        "backend": args.backend, "decoding": "sample" if sampled else "greedy", "max_new_tokens": args.max_new_tokens,
         "max_model_len": args.max_model_len, "seed": 0, "dtype": "float16",
     }
+    if sampled:
+        settings |= {"samples": args.samples, "temperature": args.temperature, "top_p": args.top_p}
     identity = {"model": args.model, "revision": revision, "adapter_sha256": adapter_digest(args.adapter), **settings}
     run = {
         "run_id": args.run_id, "reward": args.reward, "order": args.order, "seed": args.seed,
@@ -277,26 +337,29 @@ def main(argv=None):
             backend = BACKENDS[args.backend](args.model, revision, args.adapter, {
                 **settings, "gpu_memory_utilization": args.gpu_memory_utilization, "max_lora_rank": args.max_lora_rank,
             })
-        return backend(conversations)
+        outputs = backend(conversations)
+        return outputs if sampled else [flatten_greedy(output) for output in outputs]
 
     results, stats = generate_replies(puzzles, lazy_backend, identity, DiskCache(args.cache_dir),
                                       batch_size=args.batch_size)
-    rows = replies_rows(puzzles, results, run)
+    rows = (sample_rows if sampled else replies_rows)(puzzles, results, run)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
-    truncated = sum(results[pid].get("finish_reason") == "length" for pid in puzzles)
+    truncated = sum(row.get("finish_reason") == "length" for row in rows) if sampled else \
+        sum(results[pid].get("finish_reason") == "length" for pid in puzzles)
     meta = {
         **run, "adapter_sha256": identity["adapter_sha256"], "puzzles_file": str(puzzles_path),
-        "n": len(rows), "created_utc": _now(), "wall_clock_seconds": round(time.perf_counter() - began, 1),
-        **stats, "prompt_tokens": sum(r["prompt_tokens"] for r in rows),
+        "puzzles": len(puzzles), "replies": len(rows), "created_utc": _now(),
+        "wall_clock_seconds": round(time.perf_counter() - began, 1), **stats,
+        "prompt_tokens": sum(results[pid]["prompt_tokens"] for pid in puzzles),
         "completion_tokens": sum(r["completion_tokens"] for r in rows),
         "truncated_replies": truncated, "environment": _environment(),
     }
     out.with_name(out.stem + ".meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    print(f"Wrote {len(rows)} replies to {out} ({stats['model_calls']} generated, {stats['cache_hits']} cached, "
-          f"{truncated} hit the token limit)")
+    print(f"Wrote {len(rows)} replies to {out} ({stats['model_calls']} prompts generated, "
+          f"{stats['cache_hits']} cached, {truncated} replies hit the token limit)")
 
 
 if __name__ == "__main__":

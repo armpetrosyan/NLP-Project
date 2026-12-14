@@ -62,6 +62,9 @@ def load_runs(paths, puzzles):
             for field in ("run_id", "puzzle_id", "reply"):
                 if field not in row:
                     raise ValueError(f"{where}: missing {field}")
+            if "sample_index" in row:
+                raise ValueError(f"{where}: this file has several sampled replies per puzzle; "
+                                 "score it with `python -m evaluation groups`")
             if not isinstance(row["reply"], str):
                 raise ValueError(f"{where}: reply must be text")
             meta = {field: row.get(field) for field in RUN_FIELDS}

@@ -2,6 +2,7 @@
 
     python -m evaluation score --split heldout --replies runs/*/heldout_replies.jsonl --out results/heldout
     python -m evaluation select-e5 --replies runs/*/pilot_replies.jsonl --out results/pilot
+    python -m evaluation groups --split pilot --samples runs/base/pilot_samples.jsonl --out results/base-pilot-groups
 
 Both commands read only saved replies, so rerunning them never calls a model.
 """
@@ -15,6 +16,7 @@ import sys
 from pathlib import Path
 
 from .data import file_sha256, load_puzzles, load_runs
+from .groups import groups_table, load_sample_runs, score_groups, summarize_groups
 from .metrics import aggregate_conditions, choose_e5_reward, curriculum_deltas, paired_difference, score_run, summarize
 from .report import conditions_table, deltas_table, runs_table, write_csv
 
@@ -86,6 +88,38 @@ def _write_report(out, title, sections, payload):
     print(f"Wrote {out / 'tables.md'}, {out / 'runs.csv'}, {out / 'summary.json'} and {out / 'scored.jsonl'}")
 
 
+def _groups(split, puzzles_path, patterns, out):
+    """Score sampled replies (several per puzzle) for the pilot signal check."""
+    puzzles_path = Path(puzzles_path or DEFAULT_DATA / f"{split}.jsonl")
+    puzzles = load_puzzles(puzzles_path)
+    paths = _expand(patterns)
+    runs = load_sample_runs(paths, puzzles)
+    records = {run_id: score_groups(run, puzzles) for run_id, run in sorted(runs.items())}
+    summaries = [summarize_groups(runs[run_id], rows) for run_id, rows in records.items()]
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "scored_groups.jsonl").open("w", encoding="utf-8") as handle:
+        for rows in records.values():
+            for row in rows:
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    provenance = {
+        "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": _git_commit(),
+        "puzzles_file": str(puzzles_path),
+        "puzzles_sha256": file_sha256(puzzles_path),
+        "samples_files": {path: file_sha256(path) for path in paths},
+    }
+    payload = {"provenance": provenance, "runs": summaries}
+    (out / "groups.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    text = (f"# Sampled groups on the {split} split\n\n"
+            "*No signal* = share of puzzles where all k replies earn the same reward, "
+            "so GRPO learns nothing from that group.\n\n" + groups_table(summaries) + "\n")
+    (out / "groups.md").write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Wrote {out / 'groups.md'}, {out / 'groups.json'} and {out / 'scored_groups.jsonl'}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m evaluation", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -98,7 +132,18 @@ def main(argv=None):
         command.add_argument("--puzzles", help="Override the split file (default data/puzzles/mixed/<split>.jsonl)")
         command.add_argument("--out", required=True, help="Output directory")
         command.add_argument("--baseline", help="Run ID of the starting model (default: the only reward-free run)")
+    groups = commands.add_parser("groups", help="Score several sampled replies per puzzle (GRPO signal check)")
+    groups.add_argument("--split", choices=("pilot", "heldout"), default="pilot")
+    groups.add_argument("--samples", nargs="+", required=True, help="Sampled replies JSONL files or glob patterns")
+    groups.add_argument("--puzzles", help="Override the split file (default data/puzzles/mixed/<split>.jsonl)")
+    groups.add_argument("--out", required=True, help="Output directory")
     args = parser.parse_args(argv)
+
+    if args.command == "groups":
+        try:
+            return _groups(args.split, args.puzzles, args.samples, args.out)
+        except ValueError as error:
+            raise SystemExit(f"error: {error}")
 
     split = "pilot" if args.command == "select-e5" else args.split
     try:
