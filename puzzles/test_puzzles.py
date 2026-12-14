@@ -1,12 +1,14 @@
 """Run from the repository root with python -m unittest puzzles.test_puzzles."""
 
 import json
+import re
 import unittest
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .experiments import select_pilot_reward, training_orders
-from .generate import LEVELS, _prompt, generate_splits
+from .generate import LEVELS, _original_prompt, _prompt, _save_dataset, generate_splits
 from .rewards import check_answer, make_reward_fn, reward_scores
 
 EXAMPLES = json.loads(Path(__file__).with_name("examples.json").read_text(encoding="utf-8"))
@@ -28,6 +30,15 @@ class RewardTests(unittest.TestCase):
         self.assertTrue(check_answer(PUZZLE, "  <answer> 3*(5-2) </answer>\n")["format"])
         checks = check_answer(PUZZLE, "<answer>9</answer>")
         self.assertEqual(checks, dict(correct=False, legal=False, format=True, absolute_error=None))
+
+    def test_only_the_final_tagged_expression_is_scored(self):
+        for prefix in ("", "Subtract first. ", "5 > 2, so 5 - 2 = 3.\n"):
+            reply = prefix + "<answer>3*(5-2)</answer> \n"
+            self.assertEqual(check_answer(PUZZLE, reply), EXAMPLES["cases"][0]["checks"])
+        wrong = check_answer(PUZZLE, "3*(5-2) = 9.\n<answer>2*(5-3)</answer>")
+        self.assertEqual(wrong, dict(correct=False, legal=True, format=True, absolute_error=5))
+        self.assertFalse(check_answer(PUZZLE, "<answer>3*(5-2)=9</answer>")["format"])
+        self.assertFalse(check_answer(PUZZLE, "First subtract. <answer> </answer>")["format"])
 
     def test_distance_only_rewards_legal_replies(self):
         score = make_reward_fn("distance")
@@ -94,6 +105,46 @@ class RewardTests(unittest.TestCase):
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_worked_example_is_correct_and_outside_the_puzzle_space(self):
+        prompt = _prompt([2, 3, 5], 9)
+        example, task = prompt.split("\n\nNow make ")
+        match = re.search(r"Example: Make (\d+) using ([\d, ]+)\.\n(.+)", example, re.DOTALL)
+        self.assertIsNotNone(match)
+        target, inputs, reply = match.groups()
+        numbers = [int(n) for n in inputs.split(",")]
+        self.assertEqual(len(numbers), 3)
+        self.assertGreater(max(numbers), 9)
+        checks = check_answer({"numbers": numbers, "target": int(target)}, reply)
+        self.assertTrue(checks["correct"] and checks["format"])
+        self.assertTrue(task.startswith("9 using 2, 3, 5."))
+
+    def test_prompt_refresh_preserves_existing_puzzles_and_rejects_other_changes(self):
+        splits, answers = generate_splits(train=4, pilot=3, heldout=3)
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, rows in splits.items():
+                previous = [
+                    row | {"prompt": _original_prompt(row["numbers"], row["target"])}
+                    for row in rows
+                ]
+                (root / f"{name}.jsonl").write_text(
+                    "".join(json.dumps(row) + "\n" for row in previous), encoding="utf-8"
+                )
+            train = root / "train.jsonl"
+            before = train.read_bytes()
+            heldout = root / "heldout.jsonl"
+            saved = heldout.read_bytes()
+            heldout.write_text("custom data\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                _save_dataset(root, splits, answers)
+            self.assertEqual(train.read_bytes(), before)
+            heldout.write_bytes(saved)
+            _save_dataset(root, splits, answers)
+            _save_dataset(root, splits, answers)
+            for name, rows in splits.items():
+                lines = (root / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()
+                self.assertEqual([json.loads(line) for line in lines], rows)
+
     def test_no_leakage_and_all_references_solve_their_puzzle(self):
         splits, answers = generate_splits()
         sizes = {split: len(rows) for split, rows in splits.items()}

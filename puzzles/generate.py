@@ -7,6 +7,7 @@ import random
 from collections import Counter
 from itertools import cycle, islice, product
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .rewards import check_answer
 
@@ -37,6 +38,22 @@ def _puzzle_id(numbers, target):
 
 
 def _prompt(numbers, target):
+    # Three-number puzzles use only 1–9, so this example cannot be a test item.
+    inputs = ", ".join(map(str, numbers))
+    return (
+        "Reach the target using each given number exactly once, including repeats. "
+        "Use only binary +, -, * and parentheses.\n\n"
+        "Example: Make 60 using 2, 4, 10.\n"
+        "2 + 4 = 6, then 6 * 10 = 60.\n"
+        "<answer>(2+4)*10</answer>\n\n"
+        f"Now make {target} using {inputs}.\n"
+        "You may briefly explain your calculation. Finish with exactly one "
+        "<answer>expression</answer> block. Omit the equals sign inside the tags."
+    )
+
+
+def _original_prompt(numbers, target):
+    """Recognize datasets generated before the worked example was introduced."""
     inputs = ", ".join(map(str, numbers))
     return (
         f"Make {target} using {inputs}. Use each given number exactly once, "
@@ -123,6 +140,38 @@ def generate_splits(*, seed=42, train=1000, pilot=100, heldout=200, mixed=True):
     return splits, answers
 
 
+def _save_dataset(output_dir, splits, answers):
+    """Refresh old prompts only when all original puzzle records match."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    files = {output_dir / "solutions.json": json.dumps(answers, indent=2) + "\n"}
+    for name, rows in splits.items():
+        files[output_dir / f"{name}.jsonl"] = "".join(json.dumps(row) + "\n" for row in rows)
+
+    pending = {}
+    for path, content in files.items():
+        if not path.exists():
+            pending[path] = content
+            continue
+        existing = path.read_text(encoding="utf-8")
+        if existing == content:
+            continue
+        original = "".join(
+            json.dumps(row | {"prompt": _original_prompt(row["numbers"], row["target"])}) + "\n"
+            for row in splits.get(path.stem, [])
+        )
+        if path.suffix != ".jsonl" or existing != original:
+            raise ValueError(f"{path} already contains different data. Choose another --output-dir.")
+        pending[path] = content
+
+    # Validate every split before writing. Each replacement can be retried safely.
+    if pending:
+        with TemporaryDirectory(dir=output_dir) as staging:
+            for path, content in pending.items():
+                (Path(staging) / path.name).write_bytes(content.encode("utf-8"))
+            for path in pending:
+                (Path(staging) / path.name).replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=42)
@@ -139,23 +188,10 @@ def main():
             seed=args.seed, train=args.train, pilot=args.pilot, heldout=args.heldout,
             mixed=not args.easy_only,
         )
+        _save_dataset(args.output_dir, splits, answers)
     except ValueError as error:
         parser.error(str(error))
 
-    files = {
-        f"{name}.jsonl": "".join(json.dumps(row) + "\n" for row in rows)
-        for name, rows in splits.items()
-    }
-    files["solutions.json"] = json.dumps(answers, indent=2) + "\n"
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    for name, content in files.items():
-        path = args.output_dir / name
-        if path.exists() and path.read_text(encoding="utf-8") != content:
-            parser.error(f"{path} already contains different data. Choose another --output-dir.")
-    for name, content in files.items():
-        path = args.output_dir / name
-        if not path.exists():
-            path.write_text(content, encoding="utf-8", newline="\n")
     print(f"Dataset in {args.output_dir} (seed {args.seed})")
     for name, rows in splits.items():
         print(f"{name}: {len(rows)} puzzles")
