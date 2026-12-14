@@ -1,0 +1,6 @@
+{"puzzle_id": "s-easy-1", "split": "sample", "difficulty": "easy", "prompt": "Make 9 using 2, 3, 5.", "numbers": [2, 3, 5], "target": 9}
+{"puzzle_id": "s-easy-2", "split": "sample", "difficulty": "easy", "prompt": "Make 10 using 1, 4, 6.", "numbers": [1, 4, 6], "target": 10}
+{"puzzle_id": "s-medium-1", "split": "sample", "difficulty": "medium", "prompt": "Make 15 using 2, 3, 4, 5.", "numbers": [2, 3, 4, 5], "target": 15}
+{"puzzle_id": "s-medium-2", "split": "sample", "difficulty": "medium", "prompt": "Make 21 using 1, 2, 6, 8.", "numbers": [1, 2, 6, 8], "target": 21}
+{"puzzle_id": "s-hard-1", "split": "sample", "difficulty": "hard", "prompt": "Make 15 using 1, 2, 3, 4, 5.", "numbers": [1, 2, 3, 4, 5], "target": 15}
+{"puzzle_id": "s-hard-2", "split": "sample", "difficulty": "hard", "prompt": "Make 20 using 2, 3, 4, 5, 6.", "numbers": [2, 3, 4, 5, 6], "target": 20}
