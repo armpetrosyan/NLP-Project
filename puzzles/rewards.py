@@ -33,15 +33,15 @@ def _evaluate(expression, numbers):
 
 
 def check_answer(puzzle, reply):
-    """Grade one raw reply. A unique tagged answer can appear inside extra prose."""
+    """Grade the expression separately from the placement of its answer block."""
     text = reply.strip()
     expression = text
     formatted = False
     if "<" in text or ">" in text:
         match = ANSWER_TAG.search(text)
-        if match and text.count("<") == 2 and text.count(">") == 2:
+        if match and text.count("<answer>") == 1 and text.count("</answer>") == 1:
             expression = match.group(1).strip()
-            formatted = bool(expression) and match.span() == (0, len(text))
+            formatted = bool(expression) and "=" not in expression and match.end() == len(text)
 
     value = _evaluate(expression, puzzle["numbers"])
     error = None if value is None else abs(value - puzzle["target"])

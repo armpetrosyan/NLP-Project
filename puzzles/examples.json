@@ -3,7 +3,7 @@
     "puzzle_id": "2-3-5-9",
     "split": "example",
     "difficulty": "easy",
-    "prompt": "Make 9 using 2, 3, 5. Use each given number exactly once, including any repeats. Use only binary +, -, * and parentheses. Reply only with <answer>expression</answer> without an equals sign.",
+    "prompt": "Reach the target using each given number exactly once, including repeats. Use only binary +, -, * and parentheses.\n\nExample: Make 60 using 2, 4, 10.\n2 + 4 = 6, then 6 * 10 = 60.\n<answer>(2+4)*10</answer>\n\nNow make 9 using 2, 3, 5.\nYou may briefly explain your calculation. Finish with exactly one <answer>expression</answer> block. Omit the equals sign inside the tags.",
     "numbers": [2, 3, 5],
     "target": 9
   },
@@ -15,6 +15,16 @@
     },
     {
       "reply": "(5 - 2) * 3",
+      "checks": {"correct": true, "legal": true, "format": false, "absolute_error": 0},
+      "scores": {"binary": 1, "partial": 1, "format_bonus": 0.75, "distance": 1}
+    },
+    {
+      "reply": "5 - 2 = 3, then 3 * 3 = 9.\n<answer>3*(5-2)</answer>",
+      "checks": {"correct": true, "legal": true, "format": true, "absolute_error": 0},
+      "scores": {"binary": 1, "partial": 1, "format_bonus": 1, "distance": 1}
+    },
+    {
+      "reply": "<answer>3*(5-2)</answer> The result is 9.",
       "checks": {"correct": true, "legal": true, "format": false, "absolute_error": 0},
       "scores": {"binary": 1, "partial": 1, "format_bonus": 0.75, "distance": 1}
     },
