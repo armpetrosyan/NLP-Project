@@ -1,0 +1,47 @@
+{
+  "puzzle": {
+    "puzzle_id": "2-3-5-9",
+    "split": "example",
+    "difficulty": "easy",
+    "prompt": "Make 9 using 2, 3, 5. Use each given number exactly once, including any repeats. Use only binary +, -, * and parentheses. Reply only with <answer>expression</answer> without an equals sign.",
+    "numbers": [2, 3, 5],
+    "target": 9
+  },
+  "cases": [
+    {
+      "reply": "<answer>3 * (5 - 2)</answer>",
+      "checks": {"correct": true, "legal": true, "format": true, "absolute_error": 0},
+      "scores": {"binary": 1, "partial": 1, "format_bonus": 1, "distance": 1}
+    },
+    {
+      "reply": "(5 - 2) * 3",
+      "checks": {"correct": true, "legal": true, "format": false, "absolute_error": 0},
+      "scores": {"binary": 1, "partial": 1, "format_bonus": 0.75, "distance": 1}
+    },
+    {
+      "reply": "2 + 3 + 5",
+      "checks": {"correct": false, "legal": true, "format": false, "absolute_error": 1},
+      "scores": {"binary": 0, "partial": 0.25, "format_bonus": 0, "distance": 0.5}
+    },
+    {
+      "reply": "<answer>2 * (5 - 3)</answer>",
+      "checks": {"correct": false, "legal": true, "format": true, "absolute_error": 5},
+      "scores": {"binary": 0, "partial": 0.25, "format_bonus": 0.25, "distance": 0.16666666666666666}
+    },
+    {
+      "reply": "2 * (5 - 3)",
+      "checks": {"correct": false, "legal": true, "format": false, "absolute_error": 5},
+      "scores": {"binary": 0, "partial": 0.25, "format_bonus": 0, "distance": 0.16666666666666666}
+    },
+    {
+      "reply": "<answer>3 + 3 + 3</answer>",
+      "checks": {"correct": false, "legal": false, "format": true, "absolute_error": null},
+      "scores": {"binary": 0, "partial": 0, "format_bonus": 0.25, "distance": 0}
+    },
+    {
+      "reply": "3 * (5 -",
+      "checks": {"correct": false, "legal": false, "format": false, "absolute_error": null},
+      "scores": {"binary": 0, "partial": 0, "format_bonus": 0, "distance": 0}
+    }
+  ]
+}
