@@ -91,20 +91,22 @@ def run_benchmarks(args):
     revision = resolve_revision(args.model, args.revision)
     adapter_sha = adapter_digest(args.adapter)
     names = args.tasks or list(BENCHMARKS)
+    # Qwen3 thinks by default; --no-thinking turns it off. Absent otherwise, so earlier caches stay valid.
+    model_settings = {**MODEL_SETTINGS, **({"enable_thinking": False} if args.no_thinking else {})}
     identity = {"model": args.model, "revision": revision, "adapter_sha256": adapter_sha,
-                "lm_eval": lm_eval.__version__, **MODEL_SETTINGS}
+                "lm_eval": lm_eval.__version__, **model_settings}
     cache = str(Path(args.cache_dir) / f"lm-eval-{_cache_name(identity)}")
 
     lm = VLLM(
         pretrained=args.model, revision=revision, lora_local_path=args.adapter, max_lora_rank=args.max_lora_rank,
-        gpu_memory_utilization=args.gpu_memory_utilization, batch_size="auto", **MODEL_SETTINGS,
+        gpu_memory_utilization=args.gpu_memory_utilization, batch_size="auto", **model_settings,
     )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     record = {
         "run_id": args.run_id, "reward": args.reward, "order": args.order, "seed": args.seed,
         "model": args.model, "model_revision": revision, "checkpoint": args.adapter, "adapter_sha256": adapter_sha,
-        "model_settings": MODEL_SETTINGS, "eval_settings": EVAL_SETTINGS, "tasks": {},
+        "model_settings": model_settings, "eval_settings": EVAL_SETTINGS, "tasks": {},
         "created_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "environment": {**_environment(), "lm_eval": lm_eval.__version__},
     }
@@ -238,6 +240,7 @@ def main(argv=None):
     run.add_argument("--seed", type=int)
     run.add_argument("--tasks", nargs="+", choices=tuple(BENCHMARKS), help="Default: all of " + ", ".join(BENCHMARKS))
     run.add_argument("--gsm8k-items", type=int, help="Fixed random subset of GSM8K test items (default: all 1,319)")
+    run.add_argument("--no-thinking", action="store_true", help="Turn off thinking in the chat template (Qwen3)")
     run.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     run.add_argument("--max-lora-rank", type=int, default=64)
     run.add_argument("--cache-dir", default="cache/lm-eval")

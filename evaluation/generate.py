@@ -168,7 +168,8 @@ def vllm_backend(model, revision, adapter, settings):
     lora = LoRARequest("adapter", 1, str(adapter)) if adapter else None
 
     def run(conversations):
-        outputs = llm.chat(conversations, params, lora_request=lora, use_tqdm=False)
+        outputs = llm.chat(conversations, params, lora_request=lora, use_tqdm=False,
+                           chat_template_kwargs=settings.get("chat_template_kwargs"))
         return [{
             "prompt_tokens": len(out.prompt_token_ids),
             "samples": [{
@@ -204,7 +205,9 @@ def hf_backend(model, revision, adapter, settings):
     }
 
     def run(conversations):
-        texts = [tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True) for c in conversations]
+        chat_options = settings.get("chat_template_kwargs", {})
+        texts = [tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True, **chat_options)
+                 for c in conversations]
         inputs = tokenizer(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(device)
         with torch.no_grad():
             output = network.generate(
@@ -290,6 +293,7 @@ def main(argv=None):
                              "like a GRPO group, for the pilot signal check")
     parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature when --samples > 1")
     parser.add_argument("--top-p", type=float, default=1.0, help="Nucleus sampling when --samples > 1")
+    parser.add_argument("--no-thinking", action="store_true", help="Turn off thinking in the chat template (Qwen3)")
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--max-model-len", type=int, default=2048)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.85)
@@ -318,6 +322,9 @@ def main(argv=None):
         "backend": args.backend, "decoding": "sample" if sampled else "greedy", "max_new_tokens": args.max_new_tokens,
         "max_model_len": args.max_model_len, "seed": 0, "dtype": "float16",
     }
+    if args.no_thinking:
+        # Only present when used, so cache keys of earlier runs do not change.
+        settings["chat_template_kwargs"] = {"enable_thinking": False}
     if sampled:
         settings |= {"samples": args.samples, "temperature": args.temperature, "top_p": args.top_p}
     identity = {"model": args.model, "revision": revision, "adapter_sha256": adapter_digest(args.adapter), **settings}
