@@ -50,9 +50,10 @@ reasoning (Section~\ref{sec:eval-errors}).
 \begin{table*}[t]
 \centering
 \small
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcccccccc}
 \toprule
-Reward & Solved (\%) & $\Delta$ vs.\ start, pp & Easy & Medium & Hard & Format & Wrong but rewarded & Cut off \\
+Reward & Solved (\%) & $\Delta$ vs.\ start (pp) & Easy & Med. & Hard & Format & Wrong, rew. & Cut off \\
 \midrule
 Starting model & 45.5 [38.5, 52.5] & -- & 68.7 & 51.5 & 16.4 & 52.0 & -- & 96 \\
 distance & \textbf{54.5} [47.5, 61.5] & \textbf{+9.0} [+2.5, +16.0] & 83.6 & 63.6 & 16.4 & 61.5 & 2.5 & 77 \\
@@ -62,9 +63,9 @@ format\_bonus & 44.5 [37.5, 51.5] & $-$1.0 [$-$8.5, +6.0] & 64.2 & 53.0 & 16.4 &
 \bottomrule
 \end{tabular}
 \caption{Held-out results (200 puzzles; 67 easy, 66 medium, 67 hard), all models on the 4-bit nf4 base used in
-training. Brackets are 95\% bootstrap intervals; $\Delta$ is paired against the starting model. Easy/Medium/Hard,
-Format and Wrong but rewarded are percentages; Cut off counts replies that reached 512 tokens. One training seed
-per reward.}
+training. Brackets are 95\% bootstrap intervals; $\Delta$ is paired against the starting model. Easy/Med./Hard
+and Format are percentages; ``Wrong, rew.'' is the percentage of replies that are wrong but earn a positive
+training reward; Cut off counts replies that reached 512 tokens. One training seed per reward.}
 \label{tab:main}
 \end{table*}
 
@@ -93,9 +94,10 @@ the 4-bit results as our main result.
 \begin{table}[t]
 \centering
 \small
-\begin{tabular}{lrrr}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrc}
 \toprule
-& \multicolumn{2}{c}{$\Delta$ vs.\ start, pp} & Mean reply chars \\
+& \multicolumn{2}{c}{$\Delta$ vs.\ start (pp)} & Reply chars \\
 Reward & 4-bit & fp16 & 4-bit / fp16 / train \\
 \midrule
 distance & +9.0 & +0.5 & 660 / 663 / 701 \\
@@ -161,15 +163,17 @@ has fewer cut-off replies than the starting model (Table~\ref{tab:main}).
 \begin{table}[t]
 \centering
 \small
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lcccc}
 \toprule
 Model & GSM8K & IFEval & AIME24 & AIME25 \\
 \midrule
-Starting model & 82.5 & 79.3 & 23.3 & 20.0 \\
-binary & TODO & TODO & TODO & TODO \\
-partial & TODO & TODO & TODO & TODO \\
-format\_bonus & TODO & TODO & TODO & TODO \\
-distance & TODO & TODO & TODO & TODO \\
+Start & 82.5 & 79.3 & 23.3 & 20.0 \\
+% TODO: fill the four rows below from the Kaggle run
+binary & -- & -- & -- & -- \\
+partial & -- & -- & -- & -- \\
+format\_bonus & -- & -- & -- & -- \\
+distance & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}
 \caption{lm-eval accuracy (\%), greedy, thinking off, fp16 model. GSM8K: flexible-extract exact match;
