@@ -2,7 +2,7 @@
 
 ## Runs
 
-| Run | Condition | Seed | n | Exact % [95% CI] | Δ vs base, pp [95% CI] | Easy % (n=67) | Medium % (n=66) | Hard % (n=67) | Legal % | Format % | Mean |err| (legal n) | Wrong but credited % | Mean chars |
+| Run | Condition | Seed | n | Exact % [95% CI] | Δ vs base, pp [95% CI] | Easy % (n=67) | Medium % (n=66) | Hard % (n=67) | Legal % | Format % | Mean absolute error (legal n) | Wrong but credited % | Mean chars |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | base-4b-nf4 | base | – | 200 | 45.5 [38.5, 52.5] | – | 68.7 | 51.5 | 16.4 | 47.5 | 52.0 | 0.24 (95) | – | 776 |
 | binary-random-s42-nf4 | binary/random | 42 | 200 | 52.0 [45.5, 59.5] | +6.5 [+0.0, +13.0] | 74.6 | 62.1 | 19.4 | 57.5 | 62.5 | 0.57 (115) | 0.0 | 600 |

@@ -2,20 +2,20 @@
 
 Starting model on the held-out split (Colab or Kaggle GPU):
 
-    python -m evaluation.generate --split heldout --run-id base \
-        --model Qwen/Qwen2.5-1.5B-Instruct --out runs/base/heldout_replies.jsonl
+    python -m evaluation.generate --split heldout --run-id base-4b-nf4 --backend hf --load-in-4bit --batch-size 8 \
+        --model Qwen/Qwen3-4B --no-thinking --out runs/base-4b-nf4/heldout_replies.jsonl
 
 A trained LoRA checkpoint (record the run's reward, order and seed):
 
-    python -m evaluation.generate --split heldout --run-id binary-random-s7 \
-        --model Qwen/Qwen2.5-1.5B-Instruct --adapter checkpoints/binary-random-s7/final \
-        --reward binary --order random --seed 7 --out runs/binary-random-s7/heldout_replies.jsonl
+    python -m evaluation.generate --split heldout --run-id binary-random-s42-nf4 --backend hf --load-in-4bit --batch-size 8 \
+        --model Qwen/Qwen3-4B --no-thinking --adapter runs/hf-fallback-random-binary-100/checkpoint-100 \
+        --reward binary --order random --seed 42 --out runs/binary-random-s42-nf4/heldout_replies.jsonl
 
 Pilot signal check: 8 sampled replies per puzzle at the training temperature, like one GRPO group,
 scored with `python -m evaluation groups` (the default --samples 1 is greedy, one reply per puzzle):
 
     python -m evaluation.generate --split pilot --run-id base-k8 \
-        --model Qwen/Qwen2.5-1.5B-Instruct --samples 8 --temperature 1.0 \
+        --model Qwen/Qwen3-4B --no-thinking --samples 8 --temperature 1.0 \
         --out runs/base/pilot_samples.jsonl
 
 Every model call is cached on disk under --cache-dir, keyed by a hash of the model, its revision, the

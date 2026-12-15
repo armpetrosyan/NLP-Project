@@ -33,7 +33,7 @@ def runs_table(summaries):
     levels = [level for level in LEVELS if level in counts]
     header = ["Run", "Condition", "Seed", "n", "Exact % [95% CI]", "Δ vs base, pp [95% CI]"]
     header += [f"{level.capitalize()} % (n={counts[level]})" for level in levels]
-    header += ["Legal %", "Format %", "Mean |err| (legal n)", "Wrong but credited %", "Mean chars"]
+    header += ["Legal %", "Format %", "Mean absolute error (legal n)", "Wrong but credited %", "Mean chars"]
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     for s in summaries:
         delta = s.get("delta_vs_base")

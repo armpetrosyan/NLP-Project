@@ -28,3 +28,13 @@ adapter_model*.bin
 
 # Cached model calls (hash of request -> response)
 /cache/
+
+# Local downloads and LaTeX build files
+*.zip
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+/report/acl.sty

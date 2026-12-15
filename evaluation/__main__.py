@@ -1,10 +1,10 @@
 """Command line for scoring saved replies.
 
-    python -m evaluation score --split heldout --replies runs/*/heldout_replies.jsonl --out results/heldout
-    python -m evaluation select-e5 --replies runs/*/pilot_replies.jsonl --out results/pilot
-    python -m evaluation groups --split pilot --samples runs/base/pilot_samples.jsonl --out results/base-pilot-groups
+    python -m evaluation score --split heldout --replies runs/*/heldout_replies.jsonl --out runs/scored
+    python -m evaluation select-e5 --replies runs/*/pilot_replies.jsonl --out runs/pilot
+    python -m evaluation groups --split pilot --samples runs/base/pilot_samples.jsonl --out runs/base-pilot-groups
 
-Both commands read only saved replies, so rerunning them never calls a model.
+These commands read only saved replies, so rerunning them never calls a model.
 """
 
 import argparse

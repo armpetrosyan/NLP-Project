@@ -1,8 +1,8 @@
 # Choosing a starting model for Countdown reward experiments
 
-**Qwen3-4B with the existing mixed-difficulty puzzles is the strongest candidate for a training trial.** It solved 45 of 100 puzzles with one greedy answer. With eight sampled attempts, it produced both correct and incorrect answers on 53 puzzles, including 13 of the 33 hard ones. Those mixed results give a binary reward enough information to distinguish attempts on all three difficulty levels.
+**We selected Qwen3-4B and kept the mixed-difficulty puzzles.** It solved 45 of 100 puzzles with one greedy answer. With eight sampled attempts, it produced both correct and incorrect answers on 53 puzzles, including 13 of the 33 hard ones. Those mixed results give a binary reward enough information to distinguish attempts on all three difficulty levels.
 
-The main trade-off is time. On a Tesla T4, Qwen3-4B took 46 minutes 29 seconds to produce 800 sampled replies, about 4.5 times as long as Qwen2.5-3B. A short training trial is still needed to establish whether the proposed training budget fits the available GPU time and memory.
+The main trade-off is time. On a Tesla T4, Qwen3-4B took 46 minutes 29 seconds to produce 800 sampled replies, about 4.5 times as long as Qwen2.5-3B. We then measured training time and memory in a [ten-step trial](../training/benchmark/training_benchmark_results.json).
 
 ## What the pilot measured
 
@@ -43,7 +43,7 @@ Each entry counts distinct puzzles solved. Greedy and sampled runs are separate,
 | 3B | 5/33 | 1/34 | 0/33 | 12/33 | 3/34 | 1/33 |
 | 4B | 25/33 | 15/34 | 5/33 | 31/33 | 25/34 | 13/33 |
 
-The existing puzzles give 4B a useful range of difficulty. It can solve almost every easy puzzle with repeated attempts and still has room to improve on medium and hard puzzles. Both smaller models solved just one hard puzzle each in eight attempts per puzzle. If hardware constraints favor 3B, a pilot with easier medium and hard puzzles would help establish whether it gets more binary feedback.
+The existing puzzles give 4B a useful range of difficulty. It can solve almost every easy puzzle with repeated attempts and still has room to improve on medium and hard puzzles. Both smaller models solved just one hard puzzle each in eight attempts per puzzle.
 
 ## What the rewards would teach
 
@@ -83,47 +83,17 @@ Three details from the raw replies help interpret the table.
 | 3B | 10m 25s | 18s | 6.22 GiB | 33.29 | 5/800 |
 | 4B | 46m 29s | 6m 27s | 9.12 GiB | 336.12 | 360/800 |
 
-Times cover tokenization, generation and decoding on one Tesla T4. Model downloads, loading and saving results are outside the timer. Memory is peak PyTorch allocation during inference. Training also needs memory for gradients, activations and optimizer state, and the proposed training precision differs from this pilot.
+Times cover tokenization, generation and decoding on one Tesla T4. Model downloads, loading and saving results are outside the timer. Memory is peak PyTorch allocation during inference. Training also needs memory for gradients, activations and optimizer state, and we used a 4-bit base for training.
 
 For 4B, 9.85% of easy, 49.63% of medium and 75.38% of hard sampled replies reached the cap. All 360 capped replies failed the checker. Some may have run out of space before the final expression. The pilot cannot tell us how many would solve the puzzle with more time. A shorter limit could also remove successful answers. Of the 329 correct samples, 86 took more than 256 tokens.
 
-## Proposed training experiment
+## What we used for training
 
-The following settings are a starting point for a feasibility test. The results above cover inference only.
+We trained four fresh QLoRA adapters with the same 200 shuffled puzzles, 100 steps and seed 42. The [training guide](../training/README.md) describes how to repeat each run. We did not run the optional curriculum experiment.
 
-| Setting | Proposal |
-|---|---|
-| Starting checkpoint | Qwen/Qwen3-4B at the [recorded revision](results/configs/qwen3-4b.json), thinking disabled |
-| Method | GRPO with QLoRA, a 4-bit base model with trainable low-rank adapters |
-| Data | Existing mixed training split, same prompts and checker as the pilot |
-| Sampling | Eight replies per puzzle, temperature 1.0, top-p 1.0, top-k 0, maximum 512 new tokens |
-| Repeats | One shared training seed initially, additional matching seeds if time permits |
-| Budget | Same number of training puzzles and optimizer updates for each condition, chosen after timing real updates |
-| Recovery | Separate output directory per condition and seed, periodic resumable checkpoints in persistent storage |
+A separate vLLM pilot tested whether longer replies helped. Increasing the limit from 512 to 1,024 tokens raised greedy accuracy from 44% to 48% and pass@8 from 66% to 68%. Generating 800 replies took 24 minutes instead of 10. We kept the 512-token limit. That pilot used a different backend, batching and seed, so its starting scores differ from the Transformers results above.
 
-### Comparing the five conditions
-
-1. **E1–E4** each start from the same original checkpoint with a fresh adapter. Use binary, partial, format bonus and distance respectively. Keep the same shuffled training examples, optimizer settings, generation settings and budget. Independent runs can execute on separate GPUs at the same time.
-2. **E5** tests the effect of puzzle order. Score E1–E4 on the pilot using one reply per puzzle. Select the highest exact solve rate, averaging across matching seeds if repeated and breaking ties in experiment order. Start again from the original model with a fresh adapter. Use the winning reward and the same examples ordered from easy to hard. Compare E5 with the matching shuffled run.
-3. **Final evaluation** compares the original model and trained checkpoints on the same 200 held-out puzzles, with identical decoding settings and one answer per puzzle. Report overall and per-difficulty accuracy, format compliance, legal expressions and examples of failures. The wider evaluation includes GSM8K, IFEval and a fixed AIME sample. Keep held-out scores out of model and reward selection.
-
-### Estimating an overnight budget
-
-At the observed 4B sampling speed, 100 puzzles with eight attempts took 2,789 seconds. Scaling that measurement gives the following estimates for one pass through different numbers of puzzles.
-
-| Puzzles per condition | Generation per condition | Generation across five conditions, GPU-hours |
-|---|---:|---:|
-| 100 | 46 min | 3.87 |
-| 200 | 1 h 33 min | 7.75 |
-| 300 | 2 h 19 min | 11.62 |
-| 500 | 3 h 52 min | 19.37 |
-| 1,000 | 7 h 45 min | 38.74 |
-
-These estimates assume the same generation speed and answer lengths as the pilot. Training throughput depends on batching, quantization, model updates and changing reply lengths. Parallel runs reduce elapsed time while consuming the same total GPU-hours. With three available GPUs, three of E1–E4 can run together, and the fourth can start when a GPU becomes free. E5 depends on all four pilot scores.
-
-Before scheduling long runs, time 5–10 full optimizer updates with the intended training configuration. Record peak memory, puzzles processed per update, seconds per update after warm-up, completion lengths and how many groups have varying rewards. Test saving and resuming the adapter, optimizer, scheduler, random state and training position. Reserve time for evaluation and interruptions. Estimate each run as `updates × measured seconds per update` plus loading, checkpointing and evaluation time.
-
-A single training seed supports an exploratory comparison. It cannot measure variability across repeated training runs. Model family, chat template and parameter count also change together in this pilot, so the observed gains cannot be attributed to model size alone.
+The [main evaluation](../results/heldout/README.md) uses 200 different puzzles and a 4-bit base for all five models. Its baseline is separate from these FP16 pilot measurements.
 
 ## Reproducing the pilot in Colab
 

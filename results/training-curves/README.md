@@ -1,6 +1,6 @@
 # Training curves and examples from the GRPO rollout logs (seed 42)
 
-Made with `python -m evaluation.training_curves` from Hamlet's four runs (`hf-fallback-random-<reward>-100`):
+Made with `python -m evaluation.training_curves` from the four training runs (`hf-fallback-random-<reward>-100`):
 every training reply with its reward, 100 steps x 2 puzzles x 8 replies = 1,600 replies per run. All four runs see
 the same puzzles in the same order, so they can be compared step by step.
 
@@ -13,9 +13,9 @@ the same puzzles in the same order, so they can be compared step by step.
 ## Groups with no learning signal
 
 GRPO compares the 8 replies to one puzzle. When all 8 get the same reward, every advantage is zero and the
-puzzle teaches nothing. The project plan asked us to track this, mainly as the risk of binary.
+puzzle teaches nothing. This can happen when all eight replies are correct or all eight are wrong under binary scoring.
 
-| Reward | No signal, training (of 200 groups) | All 8 scored 0 | All 8 same reward > 0 | Predicted from the pilot (starting model, 8 samples) |
+| Reward | No signal, training (of 200 groups) | All 8 scored 0 | All 8 same reward > 0 | Separate vLLM pilot (8 samples, 512 tokens) |
 |---|---|---|---|---|
 | binary | 51.5% | 31.5% | 20.0% | 53% |
 | partial | 39.5% | 17.0% | 22.5% | 37% |
@@ -24,7 +24,7 @@ puzzle teaches nothing. The project plan asked us to track this, mainly as the r
 
 - binary learned from only about half of its puzzles: on 31.5% every reply was wrong, on 20% every reply was right.
 - Partial credit, distance and the format bonus split more groups, because wrong replies can still differ in reward.
-- The pilot predicted these shares within 3 points, so the 8-sample pilot check is a cheap, reliable forecast.
+- The vLLM pilot came within 3 percentage points of each observed rate. The [model-selection pilot](../../model_pilot/README.md) used Transformers and different sampling settings.
 
 ## Example: how format_bonus rewards a wrong answer
 
@@ -92,6 +92,6 @@ Then 22 + 2 = 24 — not enough.
 22 + 2 = 24 — not enough.
 ```
 
-This is why the 1024-token test barely helped (held-out 42.0% → 42.5%): a looping reply is stuck, not short of space.
+Repetition may help explain the small improvement in the separate 1,024-token test (held-out accuracy rose from 42.0% to 42.5%).
 
 "A line repeated 3+ times" counts lines longer than 12 characters that appear at least three times in one reply.

@@ -1,0 +1,717 @@
+% Compile twice with pdfLaTeX. The official ACL style is bundled in the preamble.
+% If the project already has acl.sty, LaTeX uses that copy.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,latexsym,amsmath,booktabs,tikz}
+\renewcommand{\rmdefault}{ptm}
+\begin{filecontents*}{acl.sty}
+% This is the LaTex style file for *ACL.
+% The official sources can be found at
+%
+%     https://github.com/acl-org/acl-style-files/
+%
+% This package is activated by adding
+%
+%    \usepackage{acl}
+%
+% to your LaTeX file. When submitting your paper for review, add the "review" option:
+%
+%    \usepackage[review]{acl}
+
+\newif\ifacl@finalcopy
+\newif\ifacl@anonymize
+\newif\ifacl@linenumbers
+\newif\ifacl@pagenumbers
+\DeclareOption{final}{\acl@finalcopytrue\acl@anonymizefalse\acl@linenumbersfalse\acl@pagenumbersfalse}
+\DeclareOption{review}{\acl@finalcopyfalse\acl@anonymizetrue\acl@linenumberstrue\acl@pagenumberstrue}
+\DeclareOption{preprint}{\acl@finalcopytrue\acl@anonymizefalse\acl@linenumbersfalse\acl@pagenumberstrue}
+\ExecuteOptions{final} % final copy is the default
+
+% include hyperref, unless user specifies nohyperref option like this:
+% \usepackage[nohyperref]{acl}
+\newif\ifacl@hyperref
+\DeclareOption{hyperref}{\acl@hyperreftrue}
+\DeclareOption{nohyperref}{\acl@hyperreffalse}
+\ExecuteOptions{hyperref} % default is to use hyperref
+\ProcessOptions\relax
+
+\typeout{Conference Style for ACL}
+
+\usepackage{xcolor}
+
+\ifacl@linenumbers
+  % Add draft line numbering via the lineno package
+  % https://texblog.org/2012/02/08/adding-line-numbers-to-documents/
+  \usepackage[switch,mathlines]{lineno}
+
+  % Line numbers in gray Helvetica 8pt
+  \font\aclhv = phvb at 8pt
+  \renewcommand\linenumberfont{\aclhv\color{lightgray}}
+
+  % Zero-fill line numbers
+  % NUMBER with left flushed zeros  \fillzeros[<WIDTH>]<NUMBER>
+  \newcount\cv@tmpc@ \newcount\cv@tmpc
+  \def\fillzeros[#1]#2{\cv@tmpc@=#2\relax\ifnum\cv@tmpc@<0\cv@tmpc@=-\cv@tmpc@\fi
+    \cv@tmpc=1 %
+    \loop\ifnum\cv@tmpc@<10 \else \divide\cv@tmpc@ by 10 \advance\cv@tmpc by 1 \fi
+      \ifnum\cv@tmpc@=10\relax\cv@tmpc@=11\relax\fi \ifnum\cv@tmpc@>10 \repeat
+    \ifnum#2<0\advance\cv@tmpc1\relax-\fi
+    \loop\ifnum\cv@tmpc<#1\relax0\advance\cv@tmpc1\relax\fi \ifnum\cv@tmpc<#1 \repeat
+    \cv@tmpc@=#2\relax\ifnum\cv@tmpc@<0\cv@tmpc@=-\cv@tmpc@\fi \relax\the\cv@tmpc@}%
+  \renewcommand\thelinenumber{\fillzeros[3]{\arabic{linenumber}}}
+  \AtBeginDocument{\linenumbers}
+
+  \setlength{\linenumbersep}{1.6cm}
+
+  % Bug: An equation with $$ ... $$ isn't numbered, nor is the previous line.
+
+  % Patch amsmath commands so that the previous line and the equation itself
+  % are numbered. Bug: multline has an extra line number.
+  % https://tex.stackexchange.com/questions/461186/how-to-use-lineno-with-amsmath-align
+  \usepackage{etoolbox} %% <- for \pretocmd, \apptocmd and \patchcmd
+
+  \newcommand*\linenomathpatch[1]{%
+    \expandafter\pretocmd\csname #1\endcsname {\linenomath}{}{}%
+    \expandafter\pretocmd\csname #1*\endcsname {\linenomath}{}{}%
+    \expandafter\apptocmd\csname end#1\endcsname {\endlinenomath}{}{}%
+    \expandafter\apptocmd\csname end#1*\endcsname {\endlinenomath}{}{}%
+  }
+  \newcommand*\linenomathpatchAMS[1]{%
+    \expandafter\pretocmd\csname #1\endcsname {\linenomathAMS}{}{}%
+    \expandafter\pretocmd\csname #1*\endcsname {\linenomathAMS}{}{}%
+    \expandafter\apptocmd\csname end#1\endcsname {\endlinenomath}{}{}%
+    \expandafter\apptocmd\csname end#1*\endcsname {\endlinenomath}{}{}%
+  }
+
+  %% Definition of \linenomathAMS depends on whether the mathlines option is provided
+  \expandafter\ifx\linenomath\linenomathWithnumbers
+    \let\linenomathAMS\linenomathWithnumbers
+    %% The following line gets rid of an extra line numbers at the bottom:
+    \patchcmd\linenomathAMS{\advance\postdisplaypenalty\linenopenalty}{}{}{}
+  \else
+    \let\linenomathAMS\linenomathNonumbers
+  \fi
+
+  \AtBeginDocument{%
+    \linenomathpatch{equation}%
+    \linenomathpatchAMS{gather}%
+    \linenomathpatchAMS{multline}%
+    \linenomathpatchAMS{align}%
+    \linenomathpatchAMS{alignat}%
+    \linenomathpatchAMS{flalign}%
+  }
+\else
+  % Hack to ignore these commands, which review mode puts into the .aux file.
+  \newcommand{\@LN@col}[1]{}
+  \newcommand{\@LN}[2]{}
+  \newcommand{\nolinenumbers}{}
+\fi
+
+\PassOptionsToPackage{a4paper,margin=2.5cm,heightrounded=true}{geometry}
+\RequirePackage{geometry}
+
+\setlength\columnsep{0.6cm}
+\newlength\titlebox
+\setlength\titlebox{11\baselineskip}
+% \titlebox should be a multiple of \baselineskip so that
+% column height remaining fits an exact number of lines of text
+
+\flushbottom \twocolumn \sloppy
+
+% We're never going to need a table of contents, so just flush it to
+% save space --- suggested by drstrip@sandia-2
+\def\addcontentsline#1#2#3{}
+
+\ifacl@pagenumbers
+    \pagenumbering{arabic}
+\else
+    \thispagestyle{empty}
+    \pagestyle{empty}
+\fi
+
+%% Title and Authors %%
+
+\let\Thanks\thanks % \Thanks and \thanks used to be different, but keep this for backwards compatibility.
+
+\newcommand\outauthor{%
+    \begin{tabular}[t]{c}
+    \ifacl@anonymize
+        \bfseries Anonymous ACL submission
+    \else
+        \bfseries\@author
+    \fi
+    \end{tabular}}
+
+% Mostly taken from deproc.
+\AtBeginDocument{
+\def\maketitle{\par
+ \begingroup
+   \def\thefootnote{\fnsymbol{footnote}}
+   \twocolumn[\@maketitle]
+   \@thanks
+ \endgroup
+ \setcounter{footnote}{0}
+ \let\maketitle\relax
+ \let\@maketitle\relax
+ \gdef\@thanks{}\gdef\@author{}\gdef\@title{}\let\thanks\relax}
+\def\@maketitle{\vbox to \titlebox{\hsize\textwidth
+ \linewidth\hsize \vskip 0.125in minus 0.125in \centering
+ {\Large\bfseries \@title \par} \vskip 0.2in plus 1fil minus 0.1in
+ {\def\and{\unskip\enspace{\rmfamily and}\enspace}%
+  \def\And{\end{tabular}\hss \egroup \hskip 1in plus 2fil
+           \hbox to 0pt\bgroup\hss \begin{tabular}[t]{c}\bfseries}%
+  \def\AND{\end{tabular}\hss\egroup \hfil\hfil\egroup
+          \vskip 0.25in plus 1fil minus 0.125in
+           \hbox to \linewidth\bgroup\large \hfil\hfil
+             \hbox to 0pt\bgroup\hss \begin{tabular}[t]{c}\bfseries}
+  \hbox to \linewidth\bgroup\large \hfil\hfil
+    \hbox to 0pt\bgroup\hss
+  \outauthor
+   \hss\egroup
+    \hfil\hfil\egroup}
+  \vskip 0.3in plus 2fil minus 0.1in
+}}
+}
+
+% margins and font size for abstract
+\renewenvironment{abstract}%
+  {\begin{center}\large\textbf{\abstractname}\end{center}%
+    \begin{list}{}%
+      {\setlength{\rightmargin}{0.6cm}%
+        \setlength{\leftmargin}{0.6cm}}%
+      \item[]\ignorespaces%
+      \@setsize\normalsize{12pt}\xpt\@xpt
+  }%
+  {\unskip\end{list}}
+
+% Resizing figure and table captions - SL
+% Support for interacting with the caption, subfigure, and subcaption packages - SL
+\RequirePackage{caption}
+\DeclareCaptionFont{10pt}{\fontsize{10pt}{12pt}\selectfont}
+\captionsetup{font=10pt}
+
+\RequirePackage{natbib}
+% for citation commands in the .tex, authors can use:
+% \citep, \citet, and \citeyearpar for compatibility with natbib, or
+% \cite, \newcite, and \shortcite for compatibility with older ACL .sty files
+\renewcommand\cite{\citep}  % to get "(Author Year)" with natbib
+\newcommand\shortcite{\citeyearpar}% to get "(Year)" with natbib
+\newcommand\newcite{\citet} % to get "Author (Year)" with natbib
+\newcommand{\citeposs}[1]{\citeauthor{#1}'s (\citeyear{#1})} % to get "Author's (Year)"
+
+\bibliographystyle{acl_natbib}
+
+% Bibliography
+
+% Don't put a label in the bibliography at all.  Just use the unlabeled format
+% instead.
+\def\thebibliography#1{\vskip\parskip%
+\vskip\baselineskip%
+\def\baselinestretch{1}%
+\ifx\@currsize\normalsize\@normalsize\else\@currsize\fi%
+\vskip-\parskip%
+\vskip-\baselineskip%
+\section*{References\@mkboth
+ {References}{References}}\list
+ {}{\setlength{\labelwidth}{0pt}\setlength{\leftmargin}{\parindent}
+ \setlength{\itemindent}{-\parindent}}
+ \def\newblock{\hskip .11em plus .33em minus -.07em}
+ \sloppy\clubpenalty4000\widowpenalty4000
+ \sfcode`\.=1000\relax}
+\let\endthebibliography=\endlist
+
+
+% Allow for a bibliography of sources of attested examples
+\def\thesourcebibliography#1{\vskip\parskip%
+\vskip\baselineskip%
+\def\baselinestretch{1}%
+\ifx\@currsize\normalsize\@normalsize\else\@currsize\fi%
+\vskip-\parskip%
+\vskip-\baselineskip%
+\section*{Sources of Attested Examples\@mkboth
+ {Sources of Attested Examples}{Sources of Attested Examples}}\list
+ {}{\setlength{\labelwidth}{0pt}\setlength{\leftmargin}{\parindent}
+ \setlength{\itemindent}{-\parindent}}
+ \def\newblock{\hskip .11em plus .33em minus -.07em}
+ \sloppy\clubpenalty4000\widowpenalty4000
+ \sfcode`\.=1000\relax}
+\let\endthesourcebibliography=\endlist
+
+% sections with less space
+\def\section{\@startsection {section}{1}{\z@}{-2.0ex plus
+    -0.5ex minus -.2ex}{1.5ex plus 0.3ex minus .2ex}{\large\bfseries\raggedright}}
+\def\subsection{\@startsection{subsection}{2}{\z@}{-1.8ex plus
+    -0.5ex minus -.2ex}{0.8ex plus .2ex}{\normalsize\bfseries\raggedright}}
+%% changed by KO to - values to get the initial parindent right
+\def\subsubsection{\@startsection{subsubsection}{3}{\z@}{-1.5ex plus
+   -0.5ex minus -.2ex}{0.5ex plus .2ex}{\normalsize\bfseries\raggedright}}
+\def\paragraph{\@startsection{paragraph}{4}{\z@}{1.5ex plus
+   0.5ex minus .2ex}{-1em}{\normalsize\bfseries}}
+\def\subparagraph{\@startsection{subparagraph}{5}{\parindent}{1.5ex plus
+   0.5ex minus .2ex}{-1em}{\normalsize\bfseries}}
+
+% Footnotes
+\footnotesep 6.65pt %
+\skip\footins 9pt plus 4pt minus 2pt
+\def\footnoterule{\kern-3pt \hrule width 5pc \kern 2.6pt }
+\setcounter{footnote}{0}
+
+% Lists and paragraphs
+\parindent 1em
+\topsep 4pt plus 1pt minus 2pt
+\partopsep 1pt plus 0.5pt minus 0.5pt
+\itemsep 2pt plus 1pt minus 0.5pt
+\parsep 2pt plus 1pt minus 0.5pt
+
+\leftmargin 2em \leftmargini\leftmargin \leftmarginii 2em
+\leftmarginiii 1.5em \leftmarginiv 1.0em \leftmarginv .5em \leftmarginvi .5em
+\labelwidth\leftmargini\advance\labelwidth-\labelsep \labelsep 5pt
+
+\def\@listi{\leftmargin\leftmargini}
+\def\@listii{\leftmargin\leftmarginii
+   \labelwidth\leftmarginii\advance\labelwidth-\labelsep
+   \topsep 2pt plus 1pt minus 0.5pt
+   \parsep 1pt plus 0.5pt minus 0.5pt
+   \itemsep \parsep}
+\def\@listiii{\leftmargin\leftmarginiii
+    \labelwidth\leftmarginiii\advance\labelwidth-\labelsep
+    \topsep 1pt plus 0.5pt minus 0.5pt
+    \parsep \z@ \partopsep 0.5pt plus 0pt minus 0.5pt
+    \itemsep \topsep}
+\def\@listiv{\leftmargin\leftmarginiv
+     \labelwidth\leftmarginiv\advance\labelwidth-\labelsep}
+\def\@listv{\leftmargin\leftmarginv
+     \labelwidth\leftmarginv\advance\labelwidth-\labelsep}
+\def\@listvi{\leftmargin\leftmarginvi
+     \labelwidth\leftmarginvi\advance\labelwidth-\labelsep}
+
+\abovedisplayskip 7pt plus2pt minus5pt%
+\belowdisplayskip \abovedisplayskip
+\abovedisplayshortskip  0pt plus3pt%
+\belowdisplayshortskip  4pt plus3pt minus3pt%
+
+% Less leading in most fonts (due to the narrow columns)
+% The choices were between 1-pt and 1.5-pt leading
+\def\@normalsize{\@setsize\normalsize{11pt}\xpt\@xpt}
+\def\small{\@setsize\small{10pt}\ixpt\@ixpt}
+\def\footnotesize{\@setsize\footnotesize{10pt}\ixpt\@ixpt}
+\def\scriptsize{\@setsize\scriptsize{8pt}\viipt\@viipt}
+\def\tiny{\@setsize\tiny{7pt}\vipt\@vipt}
+\def\large{\@setsize\large{14pt}\xiipt\@xiipt}
+\def\Large{\@setsize\Large{16pt}\xivpt\@xivpt}
+\def\LARGE{\@setsize\LARGE{20pt}\xviipt\@xviipt}
+\def\huge{\@setsize\huge{23pt}\xxpt\@xxpt}
+\def\Huge{\@setsize\Huge{28pt}\xxvpt\@xxvpt}
+
+% The hyperref manual (section 9) says hyperref should be loaded after natbib
+\ifacl@hyperref
+  \PassOptionsToPackage{breaklinks}{hyperref}
+  \RequirePackage{hyperref}
+  % make links dark blue
+  \definecolor{darkblue}{rgb}{0, 0, 0.5}
+  \hypersetup{colorlinks=true, citecolor=darkblue, linkcolor=darkblue, urlcolor=darkblue}
+\else
+  % This definition is used if the hyperref package is not loaded.
+  % It provides a backup, no-op definiton of \href.
+  % This is necessary because \href command is used in the acl_natbib.bst file.
+  \def\href#1#2{{#2}}
+  \usepackage{url}
+\fi
+\end{filecontents*}
+\usepackage[preprint]{acl}
+% Report text begins at the title below.
+\captionsetup{hypcap=false}
+\hypersetup{hidelinks,pdftitle={Which reward teaches a model arithmetic?},pdfauthor={Robert, Hamlet, Armen}}
+\setlength{\emergencystretch}{1em}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\definecolor{ink}{HTML}{182F47}
+\definecolor{sea}{HTML}{00685F}
+\definecolor{rust}{HTML}{AA4228}
+\definecolor{muted}{HTML}{465B70}
+\definecolor{grid}{HTML}{CED9E0}
+\newcommand{\good}[1]{\textbf{#1}}
+\newcommand{\paperlink}[2]{\href{https://arxiv.org/abs/#1}{#2}}
+\title{Which reward teaches a model arithmetic?\\
+\large Four ways to score Qwen3-4B on Countdown puzzles}
+\author{Robert Sarinyan \qquad Armen Petrosyan \qquad Hamlet Brutyan\\ American University of Armenia}
+\begin{document}
+\maketitle
+\begin{abstract}
+A model can follow every formatting instruction and still get the arithmetic wrong. We studied how four training rewards handle that distinction. We trained four adapters for Qwen3-4B with Group Relative Policy Optimization (GRPO), using the same 200 puzzles in the same order. The four rules gave credit for exact solutions, legal expressions, the requested answer format or closeness to the target.
+
+On 200 held-out puzzles, the starting model solved 45.5\%. The distance reward reached 54.5\%, binary and partial credit each reached 52.0\%, and the format bonus reached 44.5\%. Distance gained 9.0 percentage points over the starting model, with a paired 95\% bootstrap interval of $[2.5,16.0]$. The data leave the ranking among the top three rewards uncertain. The format bonus produced the most responses in the requested format, but one quarter of all its replies earned credit for an incorrect answer. A reward can give the model frequent feedback while steering it toward a skill that contributes little to solving the puzzle.
+
+\end{abstract}
+\section{Introduction}
+Suppose a puzzle asks for 9. One answer uses the right numbers and reaches 10. A second reaches 4. A third simply prints 9 between the required tags. A training algorithm needs a way to decide which of these attempts, if any, to encourage. That choice is the subject of this study.
+
+We chose Countdown because a short program can check a proposed solution exactly. Different expressions can solve the same puzzle, and the program accepts all of them if they obey the rules. This makes it possible to change what earns a training reward while keeping a single measure of success for every model.
+
+Our main question was \textbf{which reward helps the model solve more unseen puzzles?} We also asked what shortcuts each rule permits, whether gains extend to harder puzzles, and whether training changes performance on other mathematics and instruction-following tasks.
+
+\subsection{Why reward differences matter}
+GRPO, introduced in DeepSeekMath~\cite{grpo}, compares several responses to the same question. If every attempt earns zero, the group gives no indication of which attempt to prefer. Partial credit can help distinguish attempts, but the distinction may be unrelated to the final goal. A model can improve its score just by adding tags to an incorrect answer.
+
+We used low-rank adaptation (LoRA)~\cite{lora} with a quantized base model (QLoRA)~\cite{qlora}. Each run trained a small set of extra weights called an adapter. This let us compare four reward rules starting from the same model on a single Tesla T4 per run.
+
+
+\section{Puzzles and rewards}
+\subsection{Building a reproducible dataset}
+Each puzzle gives a target and a list of positive integers. The model must use every number exactly once, including repeated numbers. It can add, subtract, multiply and use parentheses. An intermediate result may be negative. Division, powers and extra numbers are illegal.
+
+For three-number puzzles we enumerated input orders, pairs of operations and both ways of placing parentheses. For larger puzzles we sampled numbers, combined two terms at a time and kept the resulting target when it fell within the chosen range. We stored a valid expression for each puzzle as a check on the generator. The model saw only the prompt.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Level & Inputs & Target & Train pool & Used per run & Pilot & Held-out\\
+\midrule
+Easy & 3 from 1--9 & 1--99 & 334 & 67 & 33 & 67\\
+Medium & 4 from 1--15 & 1--200 & 333 & 67 & 34 & 66\\
+Hard & 5 from 1--20 & 1--500 & 333 & 66 & 33 & 67\\
+\midrule
+Total & & & 1,000 & 200 & 100 & 200\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Puzzle pool and the subset used in each training run.}
+\end{table*}
+
+We used seed 42 and identified each puzzle by its sorted inputs and target. All 1,300 identifiers were unique across the three splits. The 200 training examples came from the 1,000-puzzle pool. The pilot helped us choose a starting model. The held-out split measured performance on puzzles excluded from training. We also inspected starting-model scores on this split during development, including the token-limit comparison.
+
+\subsection{What the checker accepts}
+The prompt includes a worked example, $(2+4)\times10=60$, allows a brief explanation and asks for a final \texttt{<answer>expression</answer>} block. A Python checker parses the expression and checks its operators and input counts. It evaluates the expression independently of any explanation. A bare expression can be correct. Format credit requires one nonempty final block with no equals sign inside it.
+
+Let $C$, $L$ and $F$ indicate correctness, legality and format compliance, respectively. Each is either zero or one. For legal expressions, let $d$ be the absolute difference between the computed value and the target.
+
+\textbf{E1, binary.} $C$. Only an exact legal solution earns a point.\\
+\textbf{E2, partial.} $C + 0.25(L-C)$. Every legal miss earns the same quarter point.\\
+\textbf{E3, format bonus.} $0.75C+0.25F$. A correct answer without tags earns 0.75.\\
+\textbf{E4, distance.} $1/(1+d)$ for a legal expression and zero otherwise. Closer misses earn more.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Expression & Reply & E1 & E2 & E3 & E4\\
+\midrule
+$3\times(5-2)=9$ & Tagged & 1 & 1 & 1 & 1\\
+$3\times(5-2)=9$ & Bare & 1 & 1 & 0.75 & 1\\
+$5+3+2=10$ & Tagged & 0 & 0.25 & 0.25 & 0.50\\
+$2\times(5-3)=4$ & Tagged & 0 & 0.25 & 0.25 & $1/6$\\
+$9$ alone & Tagged & 0 & 0 & 0.25 & 0\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Four ways to score the same replies when the target is 9 and the inputs are 2, 3 and 5. We show the computed values for clarity. The model supplies only the expression inside the tags and writes multiplication explicitly as \texttt{*}.}
+\end{minipage}\par\medskip
+
+
+
+\section{Model selection and training}
+\subsection{Choosing a model with room to improve}
+We tested three instruction-tuned models on the same 100 pilot puzzles. Greedy decoding picks the highest-probability next token at each step. In a separate run we sampled eight replies per puzzle at temperature 1.0. We counted how many puzzles had at least one solution (pass@8) and how many had both correct and incorrect replies. Only the latter groups provide a comparison under the binary reward.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Model & Greedy & Pass@8 & Mixed & Correct\\
+\midrule
+Qwen2.5-1.5B & 0/100 & 9/100 & 9/100 & 11/800\\
+Qwen2.5-3B & 6/100 & 16/100 & 16/100 & 42/800\\
+Qwen3-4B & 45/100 & 69/100 & 53/100 & 329/800\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Starting models on the pilot split, using Transformers and FP16.}
+\end{minipage}\par\medskip
+
+We chose Qwen3-4B~\cite{qwen}. It solved 13 of the 33 hard puzzles at least once, compared with one each for the smaller models. In 16 of its 69 successful groups, all eight answers were correct. This explains why only 53 groups had different binary scores. Model family and size both varied, so the pilot cannot isolate the effect of parameter count.
+
+\subsection{How much space should a reply get?}
+In the Qwen3-4B pilot, 360 of 800 sampled replies reached the 512-token limit. All 360 failed the checker. We disabled Qwen3's thinking mode throughout and allowed brief reasoning in the response itself.
+
+A separate vLLM pilot compared two limits. Raising the cap from 512 to 1,024 tokens increased greedy accuracy from 44\% to 48\% and pass@8 from 66\% to 68\%. The number of capped samples fell from 360 to 284, while generation time for 800 samples rose from 10 to 24 minutes. We kept 512 tokens. This comparison used a different backend, batch layout and sampling seed from Table~3.
+
+\subsection{A controlled comparison}
+E0 is the original model. For E1--E4 we started each run with a fresh adapter and used the same shuffled sequence of 200 puzzles. At each step the model sampled eight replies for each of two puzzles. We applied the chosen reward to all 16 replies and compared scores within each group of eight.
+
+For a reply with score $r_i$, GRPO centers the score around the group mean $\bar r$ and scales it by the group standard deviation $s$ with a small stabilizing constant $\epsilon$.
+\[
+ A_i=\frac{r_i-\bar r}{s+\epsilon}.
+\]
+A positive advantage encourages the sampled reply. A negative one discourages it. Equal rewards give every reply zero advantage, including groups in which all eight answers are correct.
+
+We trained for 100 steps per rule, generating 1,600 replies per run and 6,400 overall. We used the final adapter at step 100 for every comparison. Each run used seed 42, a constant learning rate of $10^{-5}$, and the same 4-bit base model. The full settings appear in the reproducibility notes.
+
+
+\section{Results on unseen Countdown puzzles}
+Each model received one greedy attempt on each of 200 held-out puzzles. We used the same prompt, 512-token limit, Transformers backend and 4-bit NF4 base as in training. We counted exact legal solutions, whether or not they had tags. Every puzzle therefore had the same definition of success across all five models.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Model & Solved & Accuracy & 95\% interval & Easy (67) & Medium (66) & Hard (67)\\
+\midrule
+E0\quad Starting model & 91 & 45.5\% & [38.5, 52.5] & 46 & 34 & 11\\
+E1\quad Binary & 104 & 52.0\% & [45.5, 59.5] & 50 & 41 & 13\\
+E2\quad Partial & 104 & 52.0\% & [45.0, 59.0] & 55 & 40 & 9\\
+E3\quad Format bonus & 89 & 44.5\% & [37.5, 51.5] & 43 & 35 & 11\\
+E4\quad Distance & \good{109} & \good{54.5\%} & [47.5, 61.5] & 56 & 42 & 11\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Exact solves overall and by difficulty on the 4-bit base.}
+\end{table*}
+
+
+\subsection{How much did each reward change accuracy?}
+Distance solved 32 puzzles that the starting model missed, but missed 14 that the starting model solved. The net gain was 18 puzzles, or 9 percentage points. All of that net gain came from easy and medium puzzles. On hard puzzles, the best score came from binary, which solved 13 of 67.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=.175cm,y=.74cm,font=\scriptsize\sffamily]
+\foreach \x in {-10,-5,0,5,10,15}{
+ \draw[grid] (\x,.55)--(\x,4.5);
+ \node[below,text=muted] at (\x,.55){$\x$};}
+\draw[ink,thick] (0,.55)--(0,4.5);
+\foreach \y/\name/\lo/\mid/\hi/\col in {4/Binary/0/6.5/13/ink,3/Partial/-0.5/6.5/13/ink,2/Format bonus/-8.5/-1/6/rust,1/Distance/2.5/9/16/sea}{
+ \node[anchor=east] at (-10.5,\y){\name};
+ \draw[\col,line width=1.3pt] (\lo,\y)--(\hi,\y);
+ \foreach \q in {\lo,\hi}{\draw[\col,thick] (\q,\y-.1)--(\q,\y+.1);}
+ \fill[\col] (\mid,\y) circle (2.8pt);
+}
+\node[anchor=west] at (17,4){$+6.5\,[0.0,13.0]$};
+\node[anchor=west] at (17,3){$+6.5\,[-0.5,13.0]$};
+\node[anchor=west,text=rust] at (17,2){$-1.0\,[-8.5,6.0]$};
+\node[anchor=west,text=sea] at (17,1){$+9.0\,[2.5,16.0]$};
+\end{tikzpicture}}
+\captionof{figure}{Change from the starting model in percentage points. Dots show observed changes. Lines show paired 95\% bootstrap intervals. Zero means equal accuracy.}
+\end{minipage}\par\medskip
+
+
+We estimated uncertainty by drawing 200 puzzle IDs with replacement 2,000 times. For each draw we scored both models on exactly the same IDs and took the difference. We report the middle 95\% of those differences. This preserves the pairing between easy and difficult items across models. We used the same resampling method for individual accuracy intervals.
+
+\subsection{Can we rank the rewards?}
+Distance was the only reward whose interval against E0 excluded zero. That comparison answers a different question from whether distance beats binary or partial. Against each, its lead was five puzzles, or 2.5 points. Direct paired intervals were $[-3.5,8.5]$ against binary and $[-3.0,8.0]$ against partial. Either comparison could plausibly go the other way on a different sample.
+
+Distance led the format bonus by 10.0 points, with a paired interval of $[3.0,16.5]$. These intervals describe uncertainty across puzzles for the trained adapters we have. We used one training seed per reward and made several comparisons without a multiple-comparison correction. We treat the results as exploratory.
+
+
+\section{What the rewards encouraged}
+\subsection{More feedback did not guarantee more solutions}
+We counted groups in which all eight training replies received the same score. Binary gave no preference on 103 of 200 puzzles. In 63 groups every answer was wrong, and in 40 every answer was correct. Format bonus distinguished replies most often, yet its held-out accuracy was the lowest.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& Training & \multicolumn{4}{c}{Held-out replies (200 per model)}\\
+\cmidrule(lr){2-2}\cmidrule(l){3-6}
+Model & Equal scores & Legal & Formatted & Wrong with credit & Hit limit\\
+\midrule
+E0\quad Starting model & --- & 47.5\% & 52.0\% & --- & 96\\
+E1\quad Binary & 51.5\% & 57.5\% & 62.5\% & 0.0\% & 75\\
+E2\quad Partial & 39.5\% & 61.0\% & 64.5\% & 9.0\% & 71\\
+E3\quad Format bonus & 34.5\% & 64.5\% & 69.5\% & 25.0\% & 61\\
+E4\quad Distance & 39.5\% & 57.0\% & 61.5\% & 2.5\% & 77\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Training feedback and held-out behavior. Wrong with credit is the share of all held-out replies that were incorrect but would earn a positive score under that model's own rule. Hit limit counts replies that reached 512 tokens.}
+\end{table*}
+
+
+\subsection{A shortcut in the format bonus}
+At training step 96, the target was 170 and the inputs were 7, 9, 14, 16 and 19. Six replies ran out of space and earned zero. Two supplied a tagged expression that used every number correctly but made an arithmetic error:
+\[
+   (16+14)\times(9+7)-19 = 480-19 = 461.
+\]
+Both earned 0.25 for format. Although none of the eight solved the puzzle, these two received positive advantage. This illustrates a form of reward hacking: the model can earn more by completing a well-formatted reply while leaving the arithmetic wrong.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1.22cm,y=.040cm,font=\scriptsize\sffamily]
+\foreach \n in {0,20,40,60,80}{
+ \draw[grid] (0,\n)--(4,\n);
+ \node[anchor=east,text=muted] at (-.05,\n){\n\%};}
+\foreach \x/\lab in {0/1--20,1/21--40,2/41--60,3/61--80,4/81--100}{
+ \node[below,text=muted] at (\x,-2){\lab};}
+\draw[sea,thick] plot[mark=*,mark size=2pt] coordinates {(0,52.1875)(1,58.4375)(2,41.5625)(3,62.5)(4,67.1875)};
+\draw[ink,thick] plot[mark=square*,mark size=2pt] coordinates {(0,46.25)(1,48.125)(2,29.6875)(3,47.5)(4,45.625)};
+\draw[rust,thick] plot[mark=triangle*,mark size=2.5pt] coordinates {(0,5.9375)(1,10.625)(2,12.1875)(3,15)(4,21.5625)};
+\node[anchor=west,text=sea] at (4.08,67.2){Formatted 67.2\%};
+\node[anchor=west,text=ink] at (4.08,45.6){Correct 45.6\%};
+\node[anchor=west,text=rust] at (4.08,21.6){Wrong with credit 21.6\%};
+\end{tikzpicture}}
+\captionof{figure}{Format-bonus training across five consecutive blocks of 20 steps.}
+\end{minipage}\par\medskip
+
+Each block contains 320 replies. From the first block to the last, wrong replies earning credit rose from 5.9\% to 21.6\%, while accuracy stayed near 46\%. Puzzle difficulty also varied. Steps 41--60 included 21 hard puzzles out of 40, compared with 12 in the first block. All four runs dipped there, so a short decline alone tells us little about learning.
+
+
+\section{How the evaluation setup affected scores}
+The training runs used a base model with weights stored in 4-bit NormalFloat (NF4). We first evaluated the same adapters on a 16-bit floating-point base (FP16) using vLLM. We then repeated the comparison on the 4-bit base using Transformers. Each evaluation included its own starting model, the same 200 puzzles, greedy decoding, the same prompt and a 512-token limit.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{NF4, Transformers} & \multicolumn{2}{c}{FP16, vLLM}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & Accuracy & Gain & Accuracy & Gain\\
+\midrule
+Start & 45.5\% & --- & 41.5\% & ---\\
+Binary & 52.0\% & $+6.5$ & 26.5\% & $-15.0$\\
+Partial & 52.0\% & $+6.5$ & 39.5\% & $-2.0$\\
+Format bonus & 44.5\% & $-1.0$ & 25.5\% & $-16.0$\\
+Distance & 54.5\% & $+9.0$ & 42.0\% & $+0.5$\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Accuracy under two ways of running the same adapters. Each change is in percentage points (pp) relative to E0 in the same pair of columns.}
+\end{minipage}\par\medskip
+
+
+The conclusion for binary training reversed. On the 4-bit base, E1 solved 13 more puzzles than E0. On the FP16 base, it solved 30 fewer. Its replies also changed in length, averaging 600 characters in the 4-bit run and 377 in the FP16 run. The same adapter can therefore give different results depending on how it is served.
+
+We use the 4-bit results as our main comparison because they match the training setup more closely. Precision and inference software changed together. These measurements cannot show how much of the difference came from quantization alone.
+
+\subsection{What happened when the model ran out of tokens?}
+In the training logs we looked for a line longer than 12 characters that appeared at least three times in the same reply. This is a simple indicator of repetition. It can count deliberate repetition and miss a loop expressed in different words.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Reward & At limit & Earlier\\
+\midrule
+Binary & 390/711 (55\%) & 28/889 (3\%)\\
+Partial & 376/678 (55\%) & 34/922 (4\%)\\
+Format bonus & 371/697 (53\%) & 37/903 (4\%)\\
+Distance & 410/732 (56\%) & 43/868 (5\%)\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Training replies with a repeated line, by how generation ended.}
+\end{minipage}\par\medskip
+
+
+In one binary training example the model needed to make 29 from 2, 4, 7, 7 and 12. It repeatedly computed $7\times4+(12-7)=33$, recognized that 33 was too high and returned to the same attempt. A valid solution is $(12-7)\times7-4-2=29$.
+
+Repetition was much more common in replies that reached the limit. This offers one explanation for the small gain from doubling the token budget. The records cannot tell us how every unfinished reply would have ended with more time.
+
+
+\section{Transfer to other tasks}
+We used the Language Model Evaluation Harness~\cite{harness} to check whether the adapters also changed performance on word problems, instruction following and competition mathematics. We generated one greedy reply per item with thinking disabled. These runs used the FP16 model and vLLM. Given the differences in Table~6, our transfer findings apply to that configuration.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Model & GSM8K & IFEval & AIME 24 & AIME 25\\
+Questions & 500 & 541 & 30 & 30\\
+\midrule
+Start & 78.4 & 79.3 & 23.3 & 20.0\\
+Binary & 84.6 & 80.4 & 23.3 & 13.3\\
+Partial & 84.4 & 79.7 & 20.0 & 10.0\\
+Format bonus & 84.0 & 79.9 & 23.3 & 10.0\\
+Distance & 83.6 & 79.7 & 20.0 & 10.0\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{External benchmark accuracy on matched questions, in percent.}
+\end{minipage}\par\medskip
+
+
+\subsection{GSM8K and the effect of worked examples}
+GSM8K tests grade-school mathematics word problems~\cite{gsm}. We used five worked examples per prompt and the harness's flexible extraction rule for exact answer matching. E0 solved 1,088 of all 1,319 questions (82.5\%). The adapters were evaluated on a fixed subset of 500. E0 solved 392 of those same 500 questions (78.4\%), which is the baseline in Table~8.
+
+All four adapters scored higher on this subset. Our audit found that the question and target matched for every item, but the full prompt differed from E0 on \textbf{499 of 500 items}. The five-shot examples differed. All four adapters received identical prompts to one another. E0 also ran on Colab with vLLM 0.33.0, while the adapters ran on Kaggle with vLLM 0.35.0. These differences prevent us from attributing the higher scores solely to Countdown training.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Reward & GSM8K & IFEval & AIME 2024 & AIME 2025\\
+\midrule
+Binary & $+6.2\ [3.0,9.8]$ & $+1.1\ [-0.4,2.6]$ & $0.0\ [0,0]$ & $-6.7\ [-16.7,0]$\\
+Partial & $+6.0\ [2.6,9.8]$ & $+0.4\ [-1.3,2.0]$ & $-3.3\ [-10,0]$ & $-10.0\ [-20,0]$\\
+Format bonus & $+5.6\ [2.2,9.0]$ & $+0.6\ [-0.9,1.8]$ & $0.0\ [-10,10]$ & $-10.0\ [-20,0]$\\
+Distance & $+5.2\ [1.8,8.6]$ & $+0.4\ [-1.1,1.8]$ & $-3.3\ [-10,0]$ & $-10.0\ [-20,0]$\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Paired changes from E0 in percentage points, with 95\% bootstrap intervals. Intervals capture variation across items. They cannot correct for a change in prompting or software.}
+\end{table*}
+
+
+\subsection{Instruction following and competition mathematics}
+IFEval~\cite{ifeval} measures whether a reply satisfies all verifiable instructions in a prompt. Under strict prompt-level scoring, changes ranged from 0.4 to 1.1 points. Every interval included zero. E3's higher rate of answer tags on Countdown showed little evidence of carrying over to broader instruction following.
+
+On AIME we used exact match with one answer per problem. E0 solved seven problems in 2024 and six in 2025. The trained models solved six or seven in 2024 and three or four in 2025. The 2025 decline amounts to two or three questions per model. With only 30 questions per year, we cannot draw a firm conclusion about a general loss of mathematical ability.
+
+
+\section{Discussion and conclusion}
+Our strongest result concerns the difference between rewarding a useful intermediate step and rewarding an easy shortcut. Partial credit and distance both distinguished attempts on 60.5\% of training puzzles. They gave very different incentives once an expression was legal. Partial credit gave the same quarter point for missing by one or by a hundred. Distance rewarded the smaller error more.
+
+On held-out puzzles, E2 produced 122 legal expressions and E4 produced 114. Of those, 18 missed the target for E2 and only five missed for E4. The distance model therefore solved more puzzles despite producing fewer legal expressions. This pattern is consistent with the reward design, although the five-puzzle gap is too small to establish a reliable advantage over partial credit.
+
+The format bonus illustrates the risk most clearly. It made correct formatting worth a quarter point even when the calculation failed. On held-out puzzles, format compliance rose from 52.0\% to 69.5\%, while the number of correct answers fell from 91 to 89. A useful evaluation should track the final goal and the behavior that earns partial credit separately.
+
+\subsection{Two puzzles where the models disagreed}
+The five-puzzle lead hides differences in both directions. Of the 200 puzzles, E2 and E4 both solved 90 and both missed 77. Distance alone solved 19, while partial credit alone solved 14. Table~10 shows one example of each outcome, using the expressions from the saved replies.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllr@{}}
+\toprule
+Target & Model & Expression & Value\\
+\midrule
+60 & Partial & $(2+3)\times(4+6)$ & 50\\
+   & Distance & $(2\times3)\times(4+6)$ & \textbf{60}\\
+\midrule
+24 & Partial & $(10+8)+(9-3)$ & \textbf{24}\\
+   & Distance & $(10-8)\times(9-3)$ & 12\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Two held-out answers from each adapter, evaluated by the checker.}
+\end{minipage}\par\medskip
+
+
+All four expressions use the correct inputs and operations. For the first puzzle, E2 even claimed that five times ten was sixty. Checking the expression itself prevented that claim from turning a wrong answer into a success.
+
+\subsection{Limitations and next steps}
+We compared one model, one training seed and a short training budget. Repeating the experiment with at least three matched seeds would show how sensitive the ranking is to training randomness. The held-out set was excluded from training, but earlier inspection of baseline performance makes a fresh test set valuable for replication.
+
+Hard puzzles remain the largest weakness. A follow-up could train on the same 200 puzzles in order of increasing difficulty and compare that adapter with a shuffled run using the same reward. We would also repeat the external evaluations with a fixed set of worked examples and the same inference environment for every model.
+
+\textbf{Conclusion.} Distance achieved the highest observed accuracy, with 18 additional solutions over the starting model. The clearest practical lesson is to check what a reward encourages when every answer is wrong. In our experiments, giving credit for format alone often rewarded an answer that made no progress toward the target.
+
+
+\clearpage
+\section*{Reproducibility notes}
+{\normalsize
+The \href{https://github.com/armpetrosyan/NLP-Project}{project repository} contains the puzzle generator, scoring code, pilot summaries, training statistics and evaluation records. We paired predictions by puzzle or benchmark item ID. The bootstrap seed was 0. The model was \texttt{Qwen/Qwen3-4B}, revision \texttt{1cfa9a72}.
+
+We used TRL 0.24.0, Transformers 4.57.6, PEFT 0.18.1 and bitsandbytes 0.49.2. QLoRA used double quantization, NF4 weights and FP16 computation. We applied rank-8 adapters to the query, key, value and output projections of attention, with scaling parameter 16 and zero dropout. AdamW used zero weight decay and a gradient norm limit of 1. We accumulated 16 single-reply batches per step with no KL penalty. Training used temperature 1.0, top-$p$ of 1.0 and no top-$k$ filtering.
+
+An uninterrupted run took about four hours on a T4. We saved checkpoints every five steps. The partial run resumed at step 35. For external tasks, lm-eval 0.4.13 allowed 512 new tokens on GSM8K, 1,280 on IFEval and 3,072 on AIME. Recorded task times totaled about 71 minutes for E0 and 103--106 minutes per adapter across the four external tasks.
+}
+
+\begingroup
+\begin{thebibliography}{9}
+\bibitem[Shao et al.(2024)]{grpo} Zhihong Shao et al. (2024).
+\paperlink{2402.03300}{DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models}. arXiv:2402.03300.
+\bibitem[Hu et al.(2021)]{lora} Edward J. Hu et al. (2021).
+\paperlink{2106.09685}{LoRA: Low-Rank Adaptation of Large Language Models}. arXiv:2106.09685.
+\bibitem[Dettmers et al.(2023)]{qlora} Tim Dettmers et al. (2023).
+\paperlink{2305.14314}{QLoRA: Efficient Finetuning of Quantized LLMs}. arXiv:2305.14314.
+\bibitem[Qwen Team(2025)]{qwen} Qwen Team (2025).
+\paperlink{2505.09388}{Qwen3 Technical Report}. arXiv:2505.09388.
+\bibitem[Gao et al.(2024)]{harness} Leo Gao et al. (2024).
+\href{https://doi.org/10.5281/zenodo.12608602}{The Language Model Evaluation Harness}. Zenodo. DOI: 10.5281/zenodo.12608602.
+\bibitem[Cobbe et al.(2021)]{gsm} Karl Cobbe et al. (2021).
+\paperlink{2110.14168}{Training Verifiers to Solve Math Word Problems}. arXiv:2110.14168.
+\bibitem[Zhou et al.(2023)]{ifeval} Jeffrey Zhou et al. (2023).
+\paperlink{2311.07911}{Instruction-Following Evaluation for Large Language Models}. arXiv:2311.07911.
+\end{thebibliography}
+\endgroup
+\end{document}

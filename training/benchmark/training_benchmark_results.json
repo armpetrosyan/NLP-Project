@@ -1,0 +1,648 @@
+{
+  "config": {
+    "model": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "rule": "binary",
+    "steps": 10,
+    "attempts": 8,
+    "seed": 42,
+    "limit": 512,
+    "lr": 1e-05,
+    "rank": 8,
+    "ids": [
+      "3-4-5-11-16-140",
+      "6-11-12-15-175",
+      "3-5-12-12-8",
+      "4-8-9-3",
+      "1-3-6-15",
+      "1-8-8-15",
+      "3-6-7-3",
+      "1-3-12-14-6",
+      "3-6-7-60",
+      "15-16-16-18-20-267",
+      "2-4-9-15",
+      "7-8-15-15-112",
+      "4-9-10-15-18",
+      "5-6-7-11-15-468",
+      "5-9-12-14-15-136",
+      "4-7-10-14-52",
+      "6-9-15-17-18-119",
+      "4-7-10-13-55",
+      "3-7-8-11-12-348",
+      "3-4-8-7"
+    ],
+    "run": "trial-1",
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.6",
+    "peft": "0.18.1",
+    "bitsandbytes": "0.49.2"
+  },
+  "summary": {
+    "attempted_steps": 10,
+    "weight_updates": 9,
+    "overflows": 0,
+    "peak_allocated_gib": 5.594146728515625,
+    "seconds_per_attempt_after_warmup": 177.970171683,
+    "generation_seconds_per_attempt": 161.01044449166662,
+    "puzzles_per_hour": 40.45621764541882,
+    "mean_tokens": 354.29375,
+    "capped_pct": 45.0,
+    "correct_pct": 48.75,
+    "signal_pct": {
+      "binary": 70.0,
+      "partial": 70.0,
+      "format_bonus": 70.0,
+      "distance": 70.0
+    },
+    "estimated_hours_per_run_by_puzzle_count": {
+      "100": 2.47,
+      "200": 4.94,
+      "300": 7.42,
+      "500": 12.36,
+      "1000": 24.72
+    }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "seconds": 218.91352172600006,
+      "generation_s": 205.534677444,
+      "peak_gib": 5.549136161804199,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.06848447024822235,
+      "active_groups": 1,
+      "groups": [
+        {
+          "id": "3-4-5-11-16-140",
+          "level": "hard",
+          "capped": 8,
+          "tokens": 4096,
+          "correct": 0.0,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        },
+        {
+          "id": "6-11-12-15-175",
+          "level": "medium",
+          "capped": 5,
+          "tokens": 3478,
+          "correct": 3.0,
+          "rewards": [
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "seconds": 207.11049384800003,
+      "generation_s": 181.0765229550001,
+      "peak_gib": 5.592015743255615,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.0989447683095932,
+      "active_groups": 2,
+      "groups": [
+        {
+          "id": "3-5-12-12-8",
+          "level": "medium",
+          "capped": 3,
+          "tokens": 2971,
+          "correct": 4.0,
+          "rewards": [
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "4-8-9-3",
+          "level": "easy",
+          "capped": 4,
+          "tokens": 3057,
+          "correct": 3.0,
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "seconds": 131.17071809599997,
+      "generation_s": 122.66776994299994,
+      "peak_gib": 5.590573310852051,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.10132701694965363,
+      "active_groups": 1,
+      "groups": [
+        {
+          "id": "1-3-6-15",
+          "level": "easy",
+          "capped": 1,
+          "tokens": 1827,
+          "correct": 4.0,
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "1-8-8-15",
+          "level": "easy",
+          "capped": 0,
+          "tokens": 766,
+          "correct": 8.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "seconds": 199.55607835,
+      "generation_s": 179.55010690599988,
+      "peak_gib": 5.592015743255615,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.15265655517578125,
+      "active_groups": 2,
+      "groups": [
+        {
+          "id": "3-6-7-3",
+          "level": "easy",
+          "capped": 2,
+          "tokens": 2075,
+          "correct": 2.0,
+          "rewards": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "1-3-12-14-6",
+          "level": "medium",
+          "capped": 1,
+          "tokens": 2916,
+          "correct": 6.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "seconds": 133.89758076800013,
+      "generation_s": 133.89142340900003,
+      "peak_gib": 4.7794575691223145,
+      "changed": false,
+      "overflow": false,
+      "gradient_norm": 0.0,
+      "active_groups": 0,
+      "groups": [
+        {
+          "id": "3-6-7-60",
+          "level": "easy",
+          "capped": 0,
+          "tokens": 949,
+          "correct": 8.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        },
+        {
+          "id": "15-16-16-18-20-267",
+          "level": "hard",
+          "capped": 8,
+          "tokens": 4096,
+          "correct": 0.0,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "seconds": 197.43992358100013,
+      "generation_s": 178.49670625699991,
+      "peak_gib": 5.59272575378418,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.11715395003557205,
+      "active_groups": 2,
+      "groups": [
+        {
+          "id": "2-4-9-15",
+          "level": "easy",
+          "capped": 1,
+          "tokens": 1180,
+          "correct": 7.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "7-8-15-15-112",
+          "level": "medium",
+          "capped": 3,
+          "tokens": 3140,
+          "correct": 5.0,
+          "rewards": [
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "seconds": 204.40867018199992,
+      "generation_s": 179.5198871519999,
+      "peak_gib": 5.593791484832764,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.09844740480184555,
+      "active_groups": 2,
+      "groups": [
+        {
+          "id": "4-9-10-15-18",
+          "level": "medium",
+          "capped": 1,
+          "tokens": 2718,
+          "correct": 7.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "5-6-7-11-15-468",
+          "level": "hard",
+          "capped": 7,
+          "tokens": 3927,
+          "correct": 1.0,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "seconds": 193.90252100899988,
+      "generation_s": 179.9312403639999,
+      "peak_gib": 5.592371463775635,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.06669867783784866,
+      "active_groups": 1,
+      "groups": [
+        {
+          "id": "5-9-12-14-15-136",
+          "level": "hard",
+          "capped": 8,
+          "tokens": 4096,
+          "correct": 0.0,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        },
+        {
+          "id": "4-7-10-14-52",
+          "level": "medium",
+          "capped": 6,
+          "tokens": 3839,
+          "correct": 2.0,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "seconds": 207.29483529900017,
+      "generation_s": 179.88684153999998,
+      "peak_gib": 5.594146728515625,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.09683297574520111,
+      "active_groups": 2,
+      "groups": [
+        {
+          "id": "6-9-15-17-18-119",
+          "level": "hard",
+          "capped": 6,
+          "tokens": 3966,
+          "correct": 2.0,
+          "rewards": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "4-7-10-13-55",
+          "level": "medium",
+          "capped": 4,
+          "tokens": 3522,
+          "correct": 4.0,
+          "rewards": [
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "seconds": 126.95072401399966,
+      "generation_s": 114.0735018989999,
+      "peak_gib": 5.59376859664917,
+      "changed": true,
+      "overflow": false,
+      "gradient_norm": 0.05471169576048851,
+      "active_groups": 1,
+      "groups": [
+        {
+          "id": "3-7-8-11-12-348",
+          "level": "hard",
+          "capped": 4,
+          "tokens": 3329,
+          "correct": 4.0,
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0
+          ],
+          "signal": {
+            "binary": true,
+            "partial": true,
+            "format_bonus": true,
+            "distance": true
+          }
+        },
+        {
+          "id": "3-4-8-7",
+          "level": "easy",
+          "capped": 0,
+          "tokens": 739,
+          "correct": 8.0,
+          "rewards": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "signal": {
+            "binary": false,
+            "partial": false,
+            "format_bonus": false,
+            "distance": false
+          }
+        }
+      ]
+    }
+  ]
+}

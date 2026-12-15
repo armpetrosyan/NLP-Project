@@ -1,0 +1,4 @@
+# Tests, scoring and saved benchmark tables use the Python standard library.
+# Used by evaluation.training_curves to draw the figures.
+matplotlib>=3.7,<4
+# GPU dependencies are documented in training/README.md and evaluation/README.md.

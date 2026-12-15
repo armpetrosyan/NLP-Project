@@ -2,7 +2,7 @@
 
 A replies file is JSONL with one line per (run, puzzle). Required fields:
 
-    run_id     unique name of the run, e.g. "binary-random-s7"
+    run_id     unique name of the run, e.g. "binary-random-s42"
     puzzle_id  joins the reply to its puzzle record
     reply      raw model output text, exactly as generated
 

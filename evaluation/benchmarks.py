@@ -1,20 +1,20 @@
 """External benchmarks with lm-eval: GSM8K, IFEval and a fixed AIME sample (AIME 2024 + 2025).
 
 These check whether GRPO training on Countdown helps other math problems or hurts instruction
-following. Every model (starting model and E1-E5 checkpoints) uses exactly the settings in BENCHMARKS.
+following. Every model (starting model and E1-E4 checkpoints) uses exactly the settings in BENCHMARKS.
 
 Run one model (Colab or Kaggle GPU; needs `pip install "lm_eval[vllm,ifeval]==0.4.13"`; the ifeval extra adds langdetect and nltk):
 
-    python -m evaluation.benchmarks run --run-id base --model Qwen/Qwen2.5-1.5B-Instruct \
-        --out results/benchmarks/base
+    python -m evaluation.benchmarks run --run-id base-4b --model Qwen/Qwen3-4B --no-thinking \
+        --out runs/benchmarks/base-4b
 
-    python -m evaluation.benchmarks run --run-id binary-random-s7 --model Qwen/Qwen2.5-1.5B-Instruct \
-        --adapter checkpoints/binary-random-s7/final --reward binary --order random --seed 7 \
-        --out results/benchmarks/binary-random-s7
+    python -m evaluation.benchmarks run --run-id binary-random-s42 --model Qwen/Qwen3-4B --no-thinking \
+        --adapter runs/hf-fallback-random-binary-100/checkpoint-100 --reward binary --order random --seed 42 \
+        --gsm8k-items 500 --out runs/benchmarks/binary-random-s42
 
 Build the comparison table from saved results (no GPU, no model calls):
 
-    python -m evaluation.benchmarks table --results "results/benchmarks/*" --out results/benchmarks-table
+    python -m evaluation.benchmarks table --results "results/benchmarks/*" --out runs/benchmarks-table
 
 Model calls are cached in an SQLite file per model and adapter (lm-eval's request cache), so a rerun
 or a resumed session does not query the model again for finished requests.
