@@ -85,6 +85,16 @@ class AdapterDigestTests(unittest.TestCase):
     def test_starting_model_has_no_digest(self):
         self.assertIsNone(adapter_digest(None))
 
+    def test_4bit_loading_needs_the_hf_backend(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+
+        from evaluation.generate import main
+
+        with redirect_stderr(StringIO()) as err, self.assertRaises(SystemExit):
+            main(["--split", "heldout", "--run-id", "x", "--model", "m", "--load-in-4bit", "--out", "x.jsonl"])
+        self.assertIn("--load-in-4bit needs --backend hf", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -189,9 +189,21 @@ def hf_backend(model, revision, adapter, settings):
     torch.manual_seed(settings["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model, revision=revision, padding_side="left")
-    network = AutoModelForCausalLM.from_pretrained(
-        model, revision=revision, torch_dtype=torch.float16 if device == "cuda" else torch.float32,
-    ).to(device)
+    if settings.get("quantization") == "nf4":
+        # The same 4-bit base that QLoRA training uses, so an adapter is tested on the model it was trained on.
+        from transformers import BitsAndBytesConfig
+
+        if device != "cuda":
+            raise RuntimeError("4-bit loading needs a CUDA GPU")
+        quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                   bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.float16)
+        network = AutoModelForCausalLM.from_pretrained(
+            model, revision=revision, quantization_config=quant, torch_dtype=torch.float16, device_map={"": 0},
+        )
+    else:
+        network = AutoModelForCausalLM.from_pretrained(
+            model, revision=revision, torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+        ).to(device)
     if adapter:
         from peft import PeftModel
 
@@ -261,7 +273,7 @@ def sample_rows(puzzles, results, run):
 
 def _environment():
     info = {"python": sys.version.split()[0], "platform": platform.platform()}
-    for package in ("torch", "transformers", "peft", "vllm"):
+    for package in ("torch", "transformers", "peft", "vllm", "bitsandbytes"):
         try:
             info[package] = __import__(package).__version__
         except ImportError:
@@ -294,6 +306,8 @@ def main(argv=None):
     parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature when --samples > 1")
     parser.add_argument("--top-p", type=float, default=1.0, help="Nucleus sampling when --samples > 1")
     parser.add_argument("--no-thinking", action="store_true", help="Turn off thinking in the chat template (Qwen3)")
+    parser.add_argument("--load-in-4bit", action="store_true",
+                        help="Load the model in 4-bit nf4 like QLoRA training (needs --backend hf and bitsandbytes)")
     parser.add_argument("--max-new-tokens", type=int, default=512)
     parser.add_argument("--max-model-len", type=int, default=2048)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.85)
@@ -310,6 +324,8 @@ def main(argv=None):
         parser.error("a trained run needs --adapter, and the starting model must not have one")
     if args.samples < 1:
         parser.error("--samples must be at least 1")
+    if args.load_in_4bit and args.backend != "hf":
+        parser.error("--load-in-4bit needs --backend hf")
     sampled = args.samples > 1
 
     puzzles_path = Path(args.puzzles or DEFAULT_DATA / f"{args.split}.jsonl")
@@ -325,6 +341,9 @@ def main(argv=None):
     if args.no_thinking:
         # Only present when used, so cache keys of earlier runs do not change.
         settings["chat_template_kwargs"] = {"enable_thinking": False}
+    if args.load_in_4bit:
+        # Also only present when used: 4-bit replies get their own cache entries.
+        settings["quantization"] = "nf4"
     if sampled:
         settings |= {"samples": args.samples, "temperature": args.temperature, "top_p": args.top_p}
     identity = {"model": args.model, "revision": revision, "adapter_sha256": adapter_digest(args.adapter), **settings}
