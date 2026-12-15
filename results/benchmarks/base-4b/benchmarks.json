@@ -1,0 +1,110 @@
+{
+  "run_id": "base-4b",
+  "reward": null,
+  "order": null,
+  "seed": null,
+  "model": "Qwen/Qwen3-4B",
+  "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "checkpoint": null,
+  "adapter_sha256": null,
+  "model_settings": {
+    "dtype": "float16",
+    "max_model_len": 4096,
+    "seed": 0,
+    "enable_thinking": false
+  },
+  "eval_settings": {
+    "apply_chat_template": true,
+    "fewshot_as_multiturn": true,
+    "random_seed": 0,
+    "numpy_random_seed": 0,
+    "torch_random_seed": 0,
+    "fewshot_random_seed": 0
+  },
+  "tasks": {
+    "aime24": {
+      "task": "aime24",
+      "num_fewshot": 0,
+      "gen_kwargs": {
+        "max_gen_toks": 3072
+      },
+      "items": null,
+      "n": 30,
+      "metrics": {
+        "name": "aime24",
+        "sample_len": 30,
+        "exact_match,none": 0.23333333333333334,
+        "exact_match_stderr,none": 0.07854032324531729
+      },
+      "seconds": 629.7
+    },
+    "aime25": {
+      "task": "aime25",
+      "num_fewshot": 0,
+      "gen_kwargs": {
+        "max_gen_toks": 3072
+      },
+      "items": null,
+      "n": 30,
+      "metrics": {
+        "name": "aime25",
+        "sample_len": 30,
+        "exact_match,none": 0.2,
+        "exact_match_stderr,none": 0.07427813527082075
+      },
+      "seconds": 614.7
+    },
+    "ifeval": {
+      "task": "ifeval",
+      "num_fewshot": 0,
+      "gen_kwargs": {
+        "max_gen_toks": 1280
+      },
+      "items": null,
+      "n": 541,
+      "metrics": {
+        "name": "ifeval",
+        "sample_len": 541,
+        "prompt_level_strict_acc,none": 0.7929759704251387,
+        "prompt_level_strict_acc_stderr,none": 0.017435865587996542,
+        "inst_level_strict_acc,none": 0.8561151079136691,
+        "inst_level_strict_acc_stderr,none": "N/A",
+        "prompt_level_loose_acc,none": 0.8243992606284658,
+        "prompt_level_loose_acc_stderr,none": 0.01637325731205799,
+        "inst_level_loose_acc,none": 0.8800959232613909,
+        "inst_level_loose_acc_stderr,none": "N/A"
+      },
+      "seconds": 543.1
+    },
+    "gsm8k": {
+      "task": "gsm8k",
+      "num_fewshot": 5,
+      "gen_kwargs": {
+        "max_gen_toks": 512
+      },
+      "items": null,
+      "n": 1319,
+      "metrics": {
+        "name": "gsm8k",
+        "sample_len": 1319,
+        "exact_match,strict-match": 0.576194086429113,
+        "exact_match_stderr,strict-match": 0.013611632008810366,
+        "exact_match,flexible-extract": 0.8248673237300985,
+        "exact_match_stderr,flexible-extract": 0.010469307043157905
+      },
+      "seconds": 2487.7
+    }
+  },
+  "created_utc": "2026-12-14T19:08:48+00:00",
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch": "2.14.0+cu130",
+    "transformers": "5.20.2",
+    "peft": "0.22.0",
+    "vllm": "0.33.0",
+    "gpu": "Tesla T4",
+    "lm_eval": "0.4.13"
+  },
+  "wall_clock_seconds": 4275.2
+}

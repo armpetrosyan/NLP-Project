@@ -203,9 +203,13 @@ def load_results(directories):
             metric, filter_key = BENCHMARKS[name]["headline"]
             scores = per_item_scores(directory / f"{name}_samples.jsonl", metric, filter_key)
             if task.get("items"):
-                # lm-eval numbers a subset 0..k-1 in dataset order; map back to the dataset's own indices.
+                # Some lm-eval versions number a subset 0..k-1 in dataset order, others keep the dataset's
+                # own indices. Map back only in the first case.
                 original = sorted(task["items"])
-                scores = {original[doc_id]: value for doc_id, value in scores.items()}
+                if set(scores) == set(range(len(original))) and original != list(range(len(original))):
+                    scores = {original[doc_id]: value for doc_id, value in scores.items()}
+                elif not set(scores) <= set(original):
+                    raise ValueError(f"{directory}/{name}: sample ids do not match the subset items")
             record["scores"][name] = scores
         runs.append(record)
     return runs

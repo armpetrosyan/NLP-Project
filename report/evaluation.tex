@@ -1,7 +1,6 @@
 % Evaluation section for the ACL-template report (Overleaf).
 % Needs in the preamble:  \usepackage{booktabs}  \usepackage{graphicx}  (graphicx is already in the ACL template)
 % Figures: upload report/figures/*.png to Overleaf under figures/.
-% Lines marked TODO are filled in when the Kaggle benchmark run finishes.
 
 \section{Evaluation}
 \label{sec:evaluation}
@@ -160,7 +159,7 @@ has fewer cut-off replies than the starting model (Table~\ref{tab:main}).
 \subsection{Transfer to other benchmarks}
 \label{sec:eval-transfer}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
@@ -169,24 +168,31 @@ has fewer cut-off replies than the starting model (Table~\ref{tab:main}).
 Model & GSM8K & IFEval & AIME24 & AIME25 \\
 \midrule
 Start & 82.5 & 79.3 & 23.3 & 20.0 \\
-% TODO: fill the four rows below from the Kaggle run
-binary & -- & -- & -- & -- \\
-partial & -- & -- & -- & -- \\
-format\_bonus & -- & -- & -- & -- \\
-distance & -- & -- & -- & -- \\
+binary & 84.6 (+6.2) & 80.4 (+1.1) & 23.3 (+0.0) & 13.3 ($-$6.7) \\
+partial & 84.4 (+6.0) & 79.7 (+0.4) & 20.0 ($-$3.3) & 10.0 ($-$10.0) \\
+format\_bonus & 84.0 (+5.6) & 79.9 (+0.6) & 23.3 (+0.0) & 10.0 ($-$10.0) \\
+distance & 83.6 (+5.2) & 79.7 (+0.4) & 20.0 ($-$3.3) & 10.0 ($-$10.0) \\
 \bottomrule
 \end{tabular}
 \caption{lm-eval accuracy (\%), greedy, thinking off, fp16 model. GSM8K: flexible-extract exact match;
 IFEval: prompt-level strict accuracy. Starting model on all 1,319 GSM8K questions [80.4, 84.5]; trained models on
-a fixed 500-question subset, compared on the same questions. TODO: fill from the Kaggle run.}
+a fixed 500-question subset; brackets give the paired change in points against the starting model on the same
+items (78.4\% on the GSM8K subset).}
 \label{tab:transfer}
-\end{table}
+\end{table*}
 
 Table~\ref{tab:transfer} reports the transfer benchmarks. These runs attach the adapters to the fp16 model, so,
 following Section~\ref{sec:eval-mismatch}, they are indicative only: a regression may reflect the precision
 mismatch rather than training. AIME has only 30 problems per year with one greedy attempt each, so intervals span
 about 30 points (starting model: 23.3 [10.0, 40.0] and 20.0 [6.7, 33.3]); we do not interpret AIME differences.
-TODO: one or two sentences on the result.
+Training on Countdown did not hurt instruction following: every IFEval change is within about one point, with
+intervals that include zero. On GSM8K all four adapters solved 5--6 points more of the same 500 questions than the
+starting model, with paired intervals that exclude zero (from [+1.8, +8.6] for distance to [+3.0, +9.8] for
+binary); inspecting the gained items shows correct arithmetic where the starting model slipped (for example
+writing $3 \times 60 = 60$). We nevertheless treat this gain as tentative: it is nearly identical for all four
+rewards, including format\_bonus, which did not improve on Countdown, and the starting model was benchmarked with
+an older vLLM release (0.33 against 0.35), so part of the shift may come from the inference setup rather than
+training. The AIME 2025 drops of 7--10 points correspond to two or three problems and fall within the intervals.
 
 \subsection{Cost}
 \label{sec:eval-cost}
@@ -194,7 +200,7 @@ TODO: one or two sentences on the result.
 Each training run generated about 0.53M tokens (1,600 replies; 526k--552k per run) and took about 3.8 hours on
 a free T4 when uninterrupted. Evaluating one model on the held-out split took about 5 minutes with vLLM in fp16
 and about 7 minutes with transformers in 4-bit, generating 54k--71k tokens. The starting model's benchmarks took
-about 70 minutes on a T4. The eight-sample pilot check (800 replies) took 10 minutes with vLLM against 46 minutes
+about 70 minutes on a T4, and those of each adapter about 1.7 hours on Kaggle. The eight-sample pilot check (800 replies) took 10 minutes with vLLM against 46 minutes
 with transformers.
 
 \subsection{Limitations}
