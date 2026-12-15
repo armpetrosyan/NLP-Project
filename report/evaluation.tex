@@ -21,7 +21,7 @@ by the same checker used for the training rewards, which scores \emph{correctnes
 given numbers and allowed operators) and \emph{format} (a single final \texttt{<answer>} block) independently.
 
 \paragraph{Metrics and uncertainty.} We report exact accuracy with a 95\% bootstrap confidence interval
-(10,000 resamples), and the change against the starting model as a \emph{paired} bootstrap over the same 200
+(2,000 percentile resamples), and the change against the starting model as a \emph{paired} bootstrap over the same 200
 puzzles. To expose shortcuts we also report the share of replies that are \emph{wrong but rewarded}: replies
 that earn a positive training reward without solving the puzzle. Every model call is cached on disk under a hash
 of the model revision, adapter weights, settings and prompt, so all tables can be rebuilt without a GPU.
@@ -151,9 +151,9 @@ cheap check is a reliable forecast of how much signal a reward will give.
 
 Replies that hit the token limit are mostly loops. Across the four training runs, 53--56\% of cut-off replies
 repeat the same line at least three times, against 3--5\% of finished replies. A typical reply cycles through the
-same two or three failed attempts (e.g.\ \texttt{28 + (12 - 7) = 33 -- too high}, three times) until it is cut off.
-This explains why doubling the token limit barely helped, and why the cut-off counts in Table~\ref{tab:main} fall
-together with the gains: training made the model loop less.
+same two or three failed attempts (e.g.\ \texttt{28 + (12 - 7) = 28 + 5 = 33 -- too high}, three times) until it is cut off.
+This explains why doubling the token limit barely helped. Training made the model loop less: every trained model
+has fewer cut-off replies than the starting model (Table~\ref{tab:main}).
 
 \subsection{Transfer to other benchmarks}
 \label{sec:eval-transfer}
