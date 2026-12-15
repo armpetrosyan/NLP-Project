@@ -59,7 +59,8 @@ BENCHMARKS = {
 }
 MODEL_SETTINGS = {"dtype": "float16", "max_model_len": 4096, "seed": 0}
 # --load-in-4bit runs on transformers instead of vLLM, in the nf4 setup of QLoRA training. Batch sizes fit a 16 GB T4
-# (AIME's long replies need a small batch). Greedy decoding, so the batch size does not change the replies.
+# (AIME's long replies need a small batch); --batch-size overrides them after an out-of-memory error. Decoding is
+# greedy, but padding in a different batch can still flip a rare reply through fp16 rounding.
 HF_4BIT_BATCH_SIZES = {"gsm8k": 32, "ifeval": 32, "aime24": 8, "aime25": 8}
 EVAL_SETTINGS = {"apply_chat_template": True, "fewshot_as_multiturn": True, "random_seed": 0,
                  "numpy_random_seed": 0, "torch_random_seed": 0, "fewshot_random_seed": 0}
@@ -146,7 +147,7 @@ def run_benchmarks(args):
         if name == "gsm8k" and args.gsm8k_items:
             items = select_items(1319, args.gsm8k_items)
         if args.load_in_4bit:
-            lm.batch_size_per_gpu = HF_4BIT_BATCH_SIZES[name]
+            lm.batch_size_per_gpu = args.batch_size or HF_4BIT_BATCH_SIZES[name]
         result = lm_eval.simple_evaluate(
             model=lm, tasks=[spec["task"]], num_fewshot=spec["num_fewshot"], gen_kwargs=spec["gen_kwargs"],
             samples={spec["task"]: items} if items else None, use_cache=cache, log_samples=True,
@@ -271,6 +272,7 @@ def main(argv=None):
     run.add_argument("--no-thinking", action="store_true", help="Turn off thinking in the chat template (Qwen3)")
     run.add_argument("--load-in-4bit", action="store_true",
                      help="Run on transformers with the 4-bit nf4 base used in QLoRA training (needs bitsandbytes, peft)")
+    run.add_argument("--batch-size", type=int, help="With --load-in-4bit: override the per-task batch size")
     run.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     run.add_argument("--max-lora-rank", type=int, default=64)
     run.add_argument("--cache-dir", default="cache/lm-eval")
