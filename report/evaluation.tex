@@ -1,0 +1,203 @@
+% Evaluation section for the ACL-template report (Overleaf).
+% Needs in the preamble:  \usepackage{booktabs}  \usepackage{graphicx}  (graphicx is already in the ACL template)
+% Figures: upload report/figures/*.png to Overleaf under figures/.
+% Lines marked TODO are filled in when the Kaggle benchmark run finishes.
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+\subsection{Setup}
+\label{sec:eval-setup}
+
+\paragraph{Splits.} Puzzles come from our seeded generator (seed 42) in three disjoint splits: 1,000 training,
+100 pilot and 200 held-out puzzles, each split mixing easy (3 numbers from 1--9), medium (4 numbers up to 15)
+and hard (5 numbers up to 20) puzzles in equal parts. No puzzle, or reordering of its numbers with the same
+target, appears in two splits. All development decisions used the pilot split; the held-out split was used only
+for the final comparison.
+
+\paragraph{Protocol.} Every model answers each held-out puzzle once with greedy decoding, using the training
+prompt, Qwen3's chat template with thinking disabled, and the training limit of 512 new tokens. Replies are graded
+by the same checker used for the training rewards, which scores \emph{correctness}, \emph{legality} (only the
+given numbers and allowed operators) and \emph{format} (a single final \texttt{<answer>} block) independently.
+
+\paragraph{Metrics and uncertainty.} We report exact accuracy with a 95\% bootstrap confidence interval
+(10,000 resamples), and the change against the starting model as a \emph{paired} bootstrap over the same 200
+puzzles. To expose shortcuts we also report the share of replies that are \emph{wrong but rewarded}: replies
+that earn a positive training reward without solving the puzzle. Every model call is cached on disk under a hash
+of the model revision, adapter weights, settings and prompt, so all tables can be rebuilt without a GPU.
+
+\paragraph{Transfer.} To test whether training on Countdown helps or harms other skills, we run lm-eval 0.4.13
+\citep{eval-harness} on GSM8K (5-shot; a fixed 500-question subset for trained models, paired with the same
+questions of the starting model), IFEval (541 prompts) and AIME 2024/2025 (30 problems each), all greedy with
+thinking disabled.
+
+\subsection{Choosing the starting model}
+\label{sec:eval-base}
+
+The suggested Qwen2.5-1.5B-Instruct solved 0 of 100 pilot puzzles greedily and only 9\% with eight samples; in
+91\% of eight-sample groups every reply scored 0 under the binary reward, leaving GRPO almost no signal.
+Qwen3-4B (revision \texttt{1cfa9a72}) solved 44\% of the pilot and 42.0\% [35.5, 49.0] of the held-out split,
+with 66\% of pilot puzzles solved at least once in eight samples. We therefore trained Qwen3-4B.
+
+We disabled thinking because Qwen3's reasoning traces do not fit the 512-token budget a T4 can train with. A
+side experiment doubling the limit to 1,024 tokens raised held-out accuracy only from 42.0\% to 42.5\% at
+2.4$\times$ the generation time. Most replies that hit 512 tokens also hit 1,024: they are loops, not unfinished
+reasoning (Section~\ref{sec:eval-errors}).
+
+\subsection{Main result}
+\label{sec:eval-main}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+Reward & Solved (\%) & $\Delta$ vs.\ start, pp & Easy & Medium & Hard & Format & Wrong but rewarded & Cut off \\
+\midrule
+Starting model & 45.5 [38.5, 52.5] & -- & 68.7 & 51.5 & 16.4 & 52.0 & -- & 96 \\
+distance & \textbf{54.5} [47.5, 61.5] & \textbf{+9.0} [+2.5, +16.0] & 83.6 & 63.6 & 16.4 & 61.5 & 2.5 & 77 \\
+binary & 52.0 [45.5, 59.5] & +6.5 [+0.0, +13.0] & 74.6 & 62.1 & 19.4 & 62.5 & 0.0 & 75 \\
+partial & 52.0 [45.0, 59.0] & +6.5 [$-$0.5, +13.0] & 82.1 & 60.6 & 13.4 & 64.5 & 9.0 & 71 \\
+format\_bonus & 44.5 [37.5, 51.5] & $-$1.0 [$-$8.5, +6.0] & 64.2 & 53.0 & 16.4 & 69.5 & 25.0 & 61 \\
+\bottomrule
+\end{tabular}
+\caption{Held-out results (200 puzzles; 67 easy, 66 medium, 67 hard), all models on the 4-bit nf4 base used in
+training. Brackets are 95\% bootstrap intervals; $\Delta$ is paired against the starting model. Easy/Medium/Hard,
+Format and Wrong but rewarded are percentages; Cut off counts replies that reached 512 tokens. One training seed
+per reward.}
+\label{tab:main}
+\end{table*}
+
+Table~\ref{tab:main} shows that three of the four rewards improved held-out accuracy after only 100 GRPO steps.
+\textbf{Distance} gained 9.0 points and is the only reward whose interval excludes zero; \textbf{binary} gained
+6.5 points with a lower bound of exactly zero, and \textbf{partial} gained 6.5 points with an interval that just
+includes zero. With one seed per reward and heavily overlapping intervals, we do not rank these three against each
+other. The gains come from easy and medium puzzles; hard puzzles stay between 13\% and 19\% for every model.
+
+\textbf{Format\_bonus} did not improve accuracy ($-$1.0 points) although it produced the most well-formatted
+replies of the trained models: a quarter of its replies are wrong but still rewarded. This is the reward hacking
+the format bonus invites (Section~\ref{sec:eval-dynamics}).
+
+\subsection{Train/test precision mismatch}
+\label{sec:eval-mismatch}
+
+The adapters were trained with QLoRA on a 4-bit nf4 base. Our first evaluation attached them to the
+full-precision (fp16) model instead, the common default when serving LoRA adapters with vLLM. The conclusions
+changed completely (Table~\ref{tab:mismatch}): on fp16, binary and format\_bonus appeared to \emph{lose} 15--16
+points, and no reward improved. On fp16 their replies were also about half as long as at the end of training,
+whereas on the 4-bit base reply lengths match training closely. The prompt and token limit were identical, so the
+base-model precision is the main difference (the two evaluations also used different inference engines, vLLM and
+transformers). QLoRA adapters must therefore be evaluated on the quantized base they were trained on; we report
+the 4-bit results as our main result.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+& \multicolumn{2}{c}{$\Delta$ vs.\ start, pp} & Mean reply chars \\
+Reward & 4-bit & fp16 & 4-bit / fp16 / train \\
+\midrule
+distance & +9.0 & +0.5 & 660 / 663 / 701 \\
+binary & +6.5 & $-$15.0 & 600 / 377 / 625 \\
+partial & +6.5 & $-$2.0 & 604 / 559 / 648 \\
+format\_bonus & $-$1.0 & $-$16.0 & 559 / 321 / 604 \\
+\bottomrule
+\end{tabular}
+\caption{The same adapters evaluated on the 4-bit training base and on the fp16 model. ``Train'' is the mean
+reply length over training steps 81--100. Each $\Delta$ is against the starting model in the same precision
+(45.5\% in 4-bit, 41.5\% in fp16).}
+\label{tab:mismatch}
+\end{table}
+
+\subsection{Training dynamics and reward hacking}
+\label{sec:eval-dynamics}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/training_curves.png}
+\caption{Training replies per step for each reward (100 steps $\times$ 2 puzzles $\times$ 8 replies, rolling mean
+over 10 steps). All runs see the same puzzles in the same order, so shared dips are hard puzzles, not training
+effects.}
+\label{fig:curves}
+\end{figure*}
+
+All four runs saw the same puzzles in the same order, so their training curves can be compared step by step
+(Figure~\ref{fig:curves}). Every reward reduced cut-off replies and improved formatting. For format\_bonus the
+share of wrong-but-rewarded replies rose from 6\% (steps 1--20) to 22\% (steps 81--100) while its correct rate
+stayed at 46\%.
+
+The mechanism is visible in single groups. At step 96, for \emph{make 170 using 7, 9, 14, 16, 19}, six replies
+ran out of tokens and scored 0, while two stopped early with a formatted but wrong answer
+(\texttt{480 - 19 = 170}; actually 461) and scored 0.25. Those two received the only positive advantage in the
+group, so GRPO reinforced stopping early with a confident, well-formatted wrong answer.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/no_signal_groups.png}
+\caption{Share of the 200 training groups in which all eight replies received the same reward, giving GRPO zero
+advantage.}
+\label{fig:signal}
+\end{figure}
+
+\paragraph{Learning signal.} GRPO learns nothing from a group whose eight replies all receive the same reward.
+Binary had no signal on 51.5\% of its training groups (31.5\% all wrong, 20\% all right), against 39.5\% for
+partial and distance and 34.5\% for format\_bonus (Figure~\ref{fig:signal}). Our eight-sample check of the
+starting model on the pilot split predicted these shares within three points (53\%, 37\%, 37\% and 32\%), so this
+cheap check is a reliable forecast of how much signal a reward will give.
+
+\subsection{Error analysis: loops}
+\label{sec:eval-errors}
+
+Replies that hit the token limit are mostly loops. Across the four training runs, 53--56\% of cut-off replies
+repeat the same line at least three times, against 3--5\% of finished replies. A typical reply cycles through the
+same two or three failed attempts (e.g.\ \texttt{28 + (12 - 7) = 33 -- too high}, three times) until it is cut off.
+This explains why doubling the token limit barely helped, and why the cut-off counts in Table~\ref{tab:main} fall
+together with the gains: training made the model loop less.
+
+\subsection{Transfer to other benchmarks}
+\label{sec:eval-transfer}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & GSM8K & IFEval & AIME24 & AIME25 \\
+\midrule
+Starting model & 82.5 & 79.3 & 23.3 & 20.0 \\
+binary & TODO & TODO & TODO & TODO \\
+partial & TODO & TODO & TODO & TODO \\
+format\_bonus & TODO & TODO & TODO & TODO \\
+distance & TODO & TODO & TODO & TODO \\
+\bottomrule
+\end{tabular}
+\caption{lm-eval accuracy (\%), greedy, thinking off, fp16 model. GSM8K: flexible-extract exact match;
+IFEval: prompt-level strict accuracy. Starting model on all 1,319 GSM8K questions [80.4, 84.5]; trained models on
+a fixed 500-question subset, compared on the same questions. TODO: fill from the Kaggle run.}
+\label{tab:transfer}
+\end{table}
+
+Table~\ref{tab:transfer} reports the transfer benchmarks. These runs attach the adapters to the fp16 model, so,
+following Section~\ref{sec:eval-mismatch}, they are indicative only: a regression may reflect the precision
+mismatch rather than training. AIME has only 30 problems per year with one greedy attempt each, so intervals span
+about 30 points (starting model: 23.3 [10.0, 40.0] and 20.0 [6.7, 33.3]); we do not interpret AIME differences.
+TODO: one or two sentences on the result.
+
+\subsection{Cost}
+\label{sec:eval-cost}
+
+Each training run generated about 0.53M tokens (1,600 replies; 526k--552k per run) and took about 3.8 hours on
+a free T4 when uninterrupted. Evaluating one model on the held-out split took about 5 minutes with vLLM in fp16
+and about 7 minutes with transformers in 4-bit, generating 54k--71k tokens. The starting model's benchmarks took
+about 70 minutes on a T4. The eight-sample pilot check (800 replies) took 10 minutes with vLLM against 46 minutes
+with transformers.
+
+\subsection{Limitations}
+\label{sec:eval-limits}
+
+We trained one seed per reward, so differences of a few points between distance, binary and partial are within
+noise; the course standard of three seeds was not affordable at about four T4-hours per run. Training was short
+(100 steps, 200 puzzles). The transfer benchmarks use the fp16 model and are therefore affected by the mismatch
+in Section~\ref{sec:eval-mismatch}; we did not rerun them in 4-bit for lack of time, although our code supports
+it. AIME was decoded once per problem rather than sampled several times.
