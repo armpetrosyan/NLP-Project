@@ -46,6 +46,17 @@ class BenchmarkTableTests(unittest.TestCase):
         self.assertIn("-25.0 [", row)   # IFEval 1/4 vs 2/4
         self.assertIn("paired difference against `base`", text)
 
+    def test_subset_run_is_paired_on_the_same_items_of_a_full_baseline(self):
+        # lm-eval numbers a 2-item subset of items {1, 3} as doc 0 and doc 1.
+        subset = _write_run(self.root, "partial-random-s7", "partial", [1, 1], [1, 0])
+        record = json.loads((subset / "benchmarks.json").read_text())
+        record["tasks"]["gsm8k"]["items"] = [3, 1]
+        (subset / "benchmarks.json").write_text(json.dumps(record))
+        runs = load_results([self.base, subset])
+        self.assertEqual(runs[1]["scores"]["gsm8k"], {1: 1.0, 3: 1.0})
+        row = next(line for line in benchmark_table(runs).splitlines() if line.startswith("| partial"))
+        self.assertIn("+100.0 [", row)  # base got items 1 and 3 wrong, the subset run got both right
+
     def test_command_writes_table(self):
         out = tempfile.mkdtemp()
         with contextlib.redirect_stdout(io.StringIO()):

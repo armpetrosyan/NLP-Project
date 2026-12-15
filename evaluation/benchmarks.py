@@ -176,15 +176,21 @@ def load_results(directories):
         directory = Path(directory)
         record = json.loads((directory / "benchmarks.json").read_text(encoding="utf-8"))
         record["scores"] = {}
-        for name in record["tasks"]:
+        for name, task in record["tasks"].items():
             metric, filter_key = BENCHMARKS[name]["headline"]
-            record["scores"][name] = per_item_scores(directory / f"{name}_samples.jsonl", metric, filter_key)
+            scores = per_item_scores(directory / f"{name}_samples.jsonl", metric, filter_key)
+            if task.get("items"):
+                # lm-eval numbers a subset 0..k-1 in dataset order; map back to the dataset's own indices.
+                original = sorted(task["items"])
+                scores = {original[doc_id]: value for doc_id, value in scores.items()}
+            record["scores"][name] = scores
         runs.append(record)
     return runs
 
 
 def _paired(scores, base):
-    if set(scores) != set(base):
+    """Paired difference on the run's items. A subset run is compared with the same items of a full baseline."""
+    if not scores or not set(scores) <= set(base):
         return None
     differences = [scores[i] - base[i] for i in sorted(scores)]
     return mean(differences), bootstrap_ci(differences)
