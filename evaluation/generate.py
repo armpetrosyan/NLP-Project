@@ -182,14 +182,14 @@ def vllm_backend(model, revision, adapter, settings):
     return run
 
 
-def hf_backend(model, revision, adapter, settings):
+def load_hf_model(model, revision, adapter, quantization=None):
+    """Load tokenizer and model (+ LoRA adapter) with transformers, in fp16 or the 4-bit nf4 setup of QLoRA."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    torch.manual_seed(settings["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model, revision=revision, padding_side="left")
-    if settings.get("quantization") == "nf4":
+    if quantization == "nf4":
         # The same 4-bit base that QLoRA training uses, so an adapter is tested on the model it was trained on.
         from transformers import BitsAndBytesConfig
 
@@ -209,6 +209,14 @@ def hf_backend(model, revision, adapter, settings):
 
         network = PeftModel.from_pretrained(network, str(adapter))
     network.eval()
+    return tokenizer, network, device
+
+
+def hf_backend(model, revision, adapter, settings):
+    import torch
+
+    torch.manual_seed(settings["seed"])
+    tokenizer, network, device = load_hf_model(model, revision, adapter, settings.get("quantization"))
     greedy = settings["decoding"] == "greedy"
     per_prompt = 1 if greedy else settings["samples"]
     sampling = {"do_sample": False} if greedy else {

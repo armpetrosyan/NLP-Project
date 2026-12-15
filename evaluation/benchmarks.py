@@ -58,6 +58,9 @@ BENCHMARKS = {
     },
 }
 MODEL_SETTINGS = {"dtype": "float16", "max_model_len": 4096, "seed": 0}
+# --load-in-4bit runs on transformers instead of vLLM, in the nf4 setup of QLoRA training. Batch sizes fit a 16 GB T4
+# (AIME's long replies need a small batch). Greedy decoding, so the batch size does not change the replies.
+HF_4BIT_BATCH_SIZES = {"gsm8k": 32, "ifeval": 32, "aime24": 8, "aime25": 8}
 EVAL_SETTINGS = {"apply_chat_template": True, "fewshot_as_multiturn": True, "random_seed": 0,
                  "numpy_random_seed": 0, "torch_random_seed": 0, "fewshot_random_seed": 0}
 
@@ -81,9 +84,26 @@ def _cache_name(identity):
     return hashlib.sha256(blob).hexdigest()[:16]
 
 
+def _load_model(args, revision, model_settings):
+    """The lm-eval model: vLLM in fp16, or transformers with the 4-bit nf4 base the QLoRA adapters were trained on."""
+    if not args.load_in_4bit:
+        from lm_eval.models.vllm_causallms import VLLM
+
+        return VLLM(
+            pretrained=args.model, revision=revision, lora_local_path=args.adapter, max_lora_rank=args.max_lora_rank,
+            gpu_memory_utilization=args.gpu_memory_utilization, batch_size="auto", **model_settings,
+        )
+    from lm_eval.models.huggingface import HFLM
+
+    from .generate import load_hf_model
+
+    tokenizer, network, _ = load_hf_model(args.model, revision, args.adapter, quantization="nf4")
+    return HFLM(pretrained=network, tokenizer=tokenizer, max_length=model_settings["max_model_len"],
+                batch_size=1, enable_thinking=model_settings.get("enable_thinking"))
+
+
 def run_benchmarks(args):
     import lm_eval
-    from lm_eval.models.vllm_causallms import VLLM
 
     if lm_eval.__version__ != LM_EVAL_VERSION:
         print(f"warning: lm-eval {lm_eval.__version__} is installed; the frozen settings use {LM_EVAL_VERSION}")
@@ -93,14 +113,14 @@ def run_benchmarks(args):
     names = args.tasks or list(BENCHMARKS)
     # Qwen3 thinks by default; --no-thinking turns it off. Absent otherwise, so earlier caches stay valid.
     model_settings = {**MODEL_SETTINGS, **({"enable_thinking": False} if args.no_thinking else {})}
+    if args.load_in_4bit:
+        # Also only present when used: 4-bit results get their own cache and cannot mix with fp16 ones.
+        model_settings |= {"backend": "hf", "quantization": "nf4"}
     identity = {"model": args.model, "revision": revision, "adapter_sha256": adapter_sha,
                 "lm_eval": lm_eval.__version__, **model_settings}
     cache = str(Path(args.cache_dir) / f"lm-eval-{_cache_name(identity)}")
 
-    lm = VLLM(
-        pretrained=args.model, revision=revision, lora_local_path=args.adapter, max_lora_rank=args.max_lora_rank,
-        gpu_memory_utilization=args.gpu_memory_utilization, batch_size="auto", **model_settings,
-    )
+    lm = _load_model(args, revision, {k: v for k, v in model_settings.items() if k not in ("backend", "quantization")})
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     record = {
@@ -125,6 +145,8 @@ def run_benchmarks(args):
         items = None
         if name == "gsm8k" and args.gsm8k_items:
             items = select_items(1319, args.gsm8k_items)
+        if args.load_in_4bit:
+            lm.batch_size_per_gpu = HF_4BIT_BATCH_SIZES[name]
         result = lm_eval.simple_evaluate(
             model=lm, tasks=[spec["task"]], num_fewshot=spec["num_fewshot"], gen_kwargs=spec["gen_kwargs"],
             samples={spec["task"]: items} if items else None, use_cache=cache, log_samples=True,
@@ -247,6 +269,8 @@ def main(argv=None):
     run.add_argument("--tasks", nargs="+", choices=tuple(BENCHMARKS), help="Default: all of " + ", ".join(BENCHMARKS))
     run.add_argument("--gsm8k-items", type=int, help="Fixed random subset of GSM8K test items (default: all 1,319)")
     run.add_argument("--no-thinking", action="store_true", help="Turn off thinking in the chat template (Qwen3)")
+    run.add_argument("--load-in-4bit", action="store_true",
+                     help="Run on transformers with the 4-bit nf4 base used in QLoRA training (needs bitsandbytes, peft)")
     run.add_argument("--gpu-memory-utilization", type=float, default=0.85)
     run.add_argument("--max-lora-rank", type=int, default=64)
     run.add_argument("--cache-dir", default="cache/lm-eval")
