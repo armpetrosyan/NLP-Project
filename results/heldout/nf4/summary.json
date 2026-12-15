@@ -1,0 +1,402 @@
+{
+  "provenance": {
+    "created_utc": "2026-12-15T18:52:17+00:00",
+    "git_commit": "22e1a4b4b9b52f5fe52499901fbefe5b1b4a0306",
+    "python": "3.13.18",
+    "puzzles_file": "data/puzzles/mixed/heldout.jsonl",
+    "puzzles_sha256": "794c1633ab2f471fc6e654472bbff51ffa30188d383637e77563b71e978b6c75",
+    "replies_files": {
+      "/content/drive/MyDrive/nlp-runs/base-4b-nf4/heldout.jsonl": "43755724f1302fce5e29dbb548bb985ed838e7464d1fc15d5fa30ad322a1fd78",
+      "/content/drive/MyDrive/nlp-runs/binary-random-s42-nf4/heldout.jsonl": "771c216d6998bb0f40587d80aeba10564f3a31cf4381a96773b7ddc245dc2286",
+      "/content/drive/MyDrive/nlp-runs/partial-random-s42-nf4/heldout.jsonl": "28d0f3aca605bf066c4009145c9f668123da17fba3069fd21ddad26b91a45775",
+      "/content/drive/MyDrive/nlp-runs/format_bonus-random-s42-nf4/heldout.jsonl": "120099b44f29bf0d46cc31face6efc0788931999d1757f6085b86c9d334c316c",
+      "/content/drive/MyDrive/nlp-runs/distance-random-s42-nf4/heldout.jsonl": "fc725ae26dba51d8d467e55d6552079daae731f28f801d18730f823c914a129c"
+    },
+    "baseline": "base-4b-nf4"
+  },
+  "runs": [
+    {
+      "run_id": "base-4b-nf4",
+      "condition": "base",
+      "reward": null,
+      "order": null,
+      "seed": null,
+      "split": "heldout",
+      "model": "Qwen/Qwen3-4B",
+      "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "checkpoint": null,
+      "generation": {
+        "backend": "hf",
+        "decoding": "greedy",
+        "max_new_tokens": 512,
+        "max_model_len": 2048,
+        "seed": 0,
+        "dtype": "float16",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "quantization": "nf4"
+      },
+      "n": 200,
+      "exact": 0.455,
+      "exact_ci": [
+        0.385,
+        0.525
+      ],
+      "by_difficulty": {
+        "easy": {
+          "n": 67,
+          "exact": 0.6865671641791045
+        },
+        "medium": {
+          "n": 66,
+          "exact": 0.5151515151515151
+        },
+        "hard": {
+          "n": 67,
+          "exact": 0.16417910447761194
+        }
+      },
+      "legal": 0.475,
+      "format": 0.52,
+      "legal_n": 95,
+      "mean_abs_error_legal": 0.24210526315789474,
+      "credited_wrong": {
+        "binary": 0.0,
+        "partial": 0.02,
+        "format_bonus": 0.065,
+        "distance": 0.02
+      },
+      "mean_reply_chars": 776.355,
+      "prompt_tokens": 26476,
+      "completion_tokens": 71413
+    },
+    {
+      "run_id": "binary-random-s42-nf4",
+      "condition": "binary/random",
+      "reward": "binary",
+      "order": "random",
+      "seed": 42,
+      "split": "heldout",
+      "model": "Qwen/Qwen3-4B",
+      "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "checkpoint": "/content/drive/MyDrive/nlp-adapters/binary",
+      "generation": {
+        "backend": "hf",
+        "decoding": "greedy",
+        "max_new_tokens": 512,
+        "max_model_len": 2048,
+        "seed": 0,
+        "dtype": "float16",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "quantization": "nf4"
+      },
+      "n": 200,
+      "exact": 0.52,
+      "exact_ci": [
+        0.455,
+        0.595
+      ],
+      "by_difficulty": {
+        "easy": {
+          "n": 67,
+          "exact": 0.746268656716418
+        },
+        "medium": {
+          "n": 66,
+          "exact": 0.6212121212121212
+        },
+        "hard": {
+          "n": 67,
+          "exact": 0.19402985074626866
+        }
+      },
+      "legal": 0.575,
+      "format": 0.625,
+      "legal_n": 115,
+      "mean_abs_error_legal": 0.5739130434782609,
+      "credited_wrong": {
+        "binary": 0.0,
+        "partial": 0.055,
+        "format_bonus": 0.105,
+        "distance": 0.055
+      },
+      "mean_reply_chars": 599.505,
+      "prompt_tokens": 26476,
+      "completion_tokens": 59768,
+      "delta_vs_base": {
+        "baseline": "base-4b-nf4",
+        "mean": 0.065,
+        "ci": [
+          0.0,
+          0.13
+        ]
+      }
+    },
+    {
+      "run_id": "distance-random-s42-nf4",
+      "condition": "distance/random",
+      "reward": "distance",
+      "order": "random",
+      "seed": 42,
+      "split": "heldout",
+      "model": "Qwen/Qwen3-4B",
+      "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "checkpoint": "/content/drive/MyDrive/nlp-adapters/distance",
+      "generation": {
+        "backend": "hf",
+        "decoding": "greedy",
+        "max_new_tokens": 512,
+        "max_model_len": 2048,
+        "seed": 0,
+        "dtype": "float16",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "quantization": "nf4"
+      },
+      "n": 200,
+      "exact": 0.545,
+      "exact_ci": [
+        0.475,
+        0.615
+      ],
+      "by_difficulty": {
+        "easy": {
+          "n": 67,
+          "exact": 0.835820895522388
+        },
+        "medium": {
+          "n": 66,
+          "exact": 0.6363636363636364
+        },
+        "hard": {
+          "n": 67,
+          "exact": 0.16417910447761194
+        }
+      },
+      "legal": 0.57,
+      "format": 0.615,
+      "legal_n": 114,
+      "mean_abs_error_legal": 0.21052631578947367,
+      "credited_wrong": {
+        "binary": 0.0,
+        "partial": 0.025,
+        "format_bonus": 0.07,
+        "distance": 0.025
+      },
+      "mean_reply_chars": 660.3,
+      "prompt_tokens": 26476,
+      "completion_tokens": 62433,
+      "delta_vs_base": {
+        "baseline": "base-4b-nf4",
+        "mean": 0.09,
+        "ci": [
+          0.025,
+          0.16
+        ]
+      }
+    },
+    {
+      "run_id": "format_bonus-random-s42-nf4",
+      "condition": "format_bonus/random",
+      "reward": "format_bonus",
+      "order": "random",
+      "seed": 42,
+      "split": "heldout",
+      "model": "Qwen/Qwen3-4B",
+      "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "checkpoint": "/content/drive/MyDrive/nlp-adapters/format_bonus",
+      "generation": {
+        "backend": "hf",
+        "decoding": "greedy",
+        "max_new_tokens": 512,
+        "max_model_len": 2048,
+        "seed": 0,
+        "dtype": "float16",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "quantization": "nf4"
+      },
+      "n": 200,
+      "exact": 0.445,
+      "exact_ci": [
+        0.375,
+        0.515
+      ],
+      "by_difficulty": {
+        "easy": {
+          "n": 67,
+          "exact": 0.6417910447761194
+        },
+        "medium": {
+          "n": 66,
+          "exact": 0.5303030303030303
+        },
+        "hard": {
+          "n": 67,
+          "exact": 0.16417910447761194
+        }
+      },
+      "legal": 0.645,
+      "format": 0.695,
+      "legal_n": 129,
+      "mean_abs_error_legal": 4.317829457364341,
+      "credited_wrong": {
+        "binary": 0.0,
+        "partial": 0.2,
+        "format_bonus": 0.25,
+        "distance": 0.2
+      },
+      "mean_reply_chars": 558.755,
+      "prompt_tokens": 26476,
+      "completion_tokens": 54101,
+      "delta_vs_base": {
+        "baseline": "base-4b-nf4",
+        "mean": -0.01,
+        "ci": [
+          -0.085,
+          0.06
+        ]
+      }
+    },
+    {
+      "run_id": "partial-random-s42-nf4",
+      "condition": "partial/random",
+      "reward": "partial",
+      "order": "random",
+      "seed": 42,
+      "split": "heldout",
+      "model": "Qwen/Qwen3-4B",
+      "model_revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "checkpoint": "/content/drive/MyDrive/nlp-adapters/partial",
+      "generation": {
+        "backend": "hf",
+        "decoding": "greedy",
+        "max_new_tokens": 512,
+        "max_model_len": 2048,
+        "seed": 0,
+        "dtype": "float16",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "quantization": "nf4"
+      },
+      "n": 200,
+      "exact": 0.52,
+      "exact_ci": [
+        0.45,
+        0.59
+      ],
+      "by_difficulty": {
+        "easy": {
+          "n": 67,
+          "exact": 0.8208955223880597
+        },
+        "medium": {
+          "n": 66,
+          "exact": 0.6060606060606061
+        },
+        "hard": {
+          "n": 67,
+          "exact": 0.13432835820895522
+        }
+      },
+      "legal": 0.61,
+      "format": 0.645,
+      "legal_n": 122,
+      "mean_abs_error_legal": 3.6475409836065573,
+      "credited_wrong": {
+        "binary": 0.0,
+        "partial": 0.09,
+        "format_bonus": 0.125,
+        "distance": 0.09
+      },
+      "mean_reply_chars": 603.545,
+      "prompt_tokens": 26476,
+      "completion_tokens": 58048,
+      "delta_vs_base": {
+        "baseline": "base-4b-nf4",
+        "mean": 0.065,
+        "ci": [
+          -0.005,
+          0.13
+        ]
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "condition": "base",
+      "seeds": [],
+      "runs": 1,
+      "exact_mean": 0.455,
+      "exact_std": null,
+      "by_difficulty": {
+        "easy": 0.6865671641791045,
+        "medium": 0.5151515151515151,
+        "hard": 0.16417910447761194
+      }
+    },
+    {
+      "condition": "binary/random",
+      "seeds": [
+        42
+      ],
+      "runs": 1,
+      "exact_mean": 0.52,
+      "exact_std": null,
+      "by_difficulty": {
+        "easy": 0.746268656716418,
+        "medium": 0.6212121212121212,
+        "hard": 0.19402985074626866
+      }
+    },
+    {
+      "condition": "distance/random",
+      "seeds": [
+        42
+      ],
+      "runs": 1,
+      "exact_mean": 0.545,
+      "exact_std": null,
+      "by_difficulty": {
+        "easy": 0.835820895522388,
+        "medium": 0.6363636363636364,
+        "hard": 0.16417910447761194
+      }
+    },
+    {
+      "condition": "format_bonus/random",
+      "seeds": [
+        42
+      ],
+      "runs": 1,
+      "exact_mean": 0.445,
+      "exact_std": null,
+      "by_difficulty": {
+        "easy": 0.6417910447761194,
+        "medium": 0.5303030303030303,
+        "hard": 0.16417910447761194
+      }
+    },
+    {
+      "condition": "partial/random",
+      "seeds": [
+        42
+      ],
+      "runs": 1,
+      "exact_mean": 0.52,
+      "exact_std": null,
+      "by_difficulty": {
+        "easy": 0.8208955223880597,
+        "medium": 0.6060606060606061,
+        "hard": 0.13432835820895522
+      }
+    }
+  ],
+  "curriculum": []
+}

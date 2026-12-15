@@ -64,5 +64,6 @@ were trained on.
 - Puzzles: `python -m puzzles.generate` (seed 42), split `heldout`.
 - Adapters: `checkpoint-100` of Hamlet's runs `hf-fallback-random-<reward>-100` (QLoRA r=8, alpha 16, q/k/v/o,
   lr 1e-5, beta 0, 8 generations, 100 steps x 2 puzzles, random order, seed 42).
-- Full outputs (replies, `runs.csv`, `summary.json`, `scored.jsonl`) are on Armen's Google Drive under
-  `nlp-runs/<run>/heldout.jsonl`, `nlp-results/heldout-all-nf4/` and `nlp-results/heldout-all/`.
+- Full outputs of `python -m evaluation score`, in this folder: `nf4/` (main) and `fp16/` (secondary), each with
+  `tables.md`, `runs.csv`, `summary.json` and `scored.jsonl` (every reply with its checks and scores, 1,000 rows).
+  The raw generation files and their metadata stay on Armen's Google Drive under `nlp-runs/<run>/`.
